@@ -15,7 +15,7 @@ const obtenerHabitaciones = async (req, res) => {
 const obtenerHabitacionesconestado = async (req, res) => {
   try {
     const [habitaciones] = await pool.query(
-      "SELECT * FROM v_estado_habitaciones ORDER BY ID_Piso, Numero_Habitacion;",
+      "SELECT * FROM v_estado_habitaciones ORDER BY ID_Piso, Numero_Habitacion",
     );
     res.json({ ok: true, datos: habitaciones });
   } catch (error) {
