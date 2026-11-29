@@ -1,40 +1,106 @@
-const pool = require('../config/db');
+const pool = require("../config/db");
+const manejoErroresDB = require("../utils/manejoErroresDB");
 
 const obtenerComodidades = async (req, res) => {
-    try {
-        const [filas] = await pool.query('SELECT * FROM Catalogo_Comodidades');
-        res.status(200).json(filas);
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ error: 'Error al consultar el catálogo de comodidades' });
+  try {
+    const [comodidades] = await pool.query("SELECT * FROM Catalogo_Comodidades");
+    res.json({ ok: true, datos: comodidades });
+  } catch (error) {
+    manejoErroresDB(res, error);
+  }
+};
+
+const obtenerComodidadPorId = async (req, res) => {
+  try {
+    const [filas] = await pool.query(
+      "SELECT * FROM Catalogo_Comodidades WHERE ID_Comodidad = ?",
+      [req.params.id],
+    );
+    if (filas.length === 0) {
+      return res
+        .status(404)
+        .json({ ok: false, mensaje: "Comodidad no encontrada" });
     }
+    res.json({ ok: true, datos: filas[0] });
+  } catch (error) {
+    manejoErroresDB(res, error);
+  }
 };
 
 const crearComodidad = async (req, res) => {
-    try {
-        const { Nombre_Comodidad } = req.body;
-        if (!Nombre_Comodidad) {
-            return res.status(400).json({ error: 'El nombre de la comodidad es obligatorio' });
-        }
-
-        const [resultado] = await pool.query(
-            'INSERT INTO Catalogo_Comodidades (Nombre_Comodidad) VALUES (?)',
-            [Nombre_Comodidad]
-        );
-
-        res.status(201).json({
-            id: resultado.insertId,
-            Nombre_Comodidad: Nombre_Comodidad,
-            Estado: 1
-        });
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ error: 'Error al crear la comodidad' });
+  try {
+    const { Nombre_Comodidad } = req.body;
+    if (!Nombre_Comodidad?.trim()) {
+      return res.status(400).json({
+        ok: false,
+        mensaje: "El nombre de la comodidad es obligatorio",
+      });
     }
+
+    const [resultado] = await pool.query(
+      "INSERT INTO Catalogo_Comodidades (Nombre_Comodidad) VALUES (?)",
+      [Nombre_Comodidad.trim()],
+    );
+
+    res.status(201).json({
+      ok: true,
+      mensaje: "Comodidad creada correctamente",
+      id: resultado.insertId,
+    });
+  } catch (error) {
+    manejoErroresDB(res, error);
+  }
 };
 
+const editarComodidad = async (req, res) => {
+  try {
+    const { Nombre_Comodidad, Estado } = req.body;
+    if (!Nombre_Comodidad?.trim()) {
+      return res.status(400).json({
+        ok: false,
+        mensaje: "El nombre de la comodidad es obligatorio",
+      });
+    }
+
+    const [resultado] = await pool.query(
+      "UPDATE Catalogo_Comodidades SET Nombre_Comodidad = ?, Estado = COALESCE(?, Estado) WHERE ID_Comodidad = ?",
+      [Nombre_Comodidad.trim(), Estado ?? null, req.params.id],
+    );
+    if (resultado.affectedRows === 0) {
+      return res
+        .status(404)
+        .json({ ok: false, mensaje: "Comodidad no encontrada" });
+    }
+    res.json({ ok: true, mensaje: "Comodidad actualizada correctamente" });
+  } catch (error) {
+    manejoErroresDB(res, error);
+  }
+};
+
+const eliminarComodidad = async (req, res) => {
+  try {
+    const [resultado] = await pool.query(
+      "DELETE FROM Catalogo_Comodidades WHERE ID_Comodidad = ?",
+      [req.params.id],
+    );
+    if (resultado.affectedRows === 0) {
+      return res
+        .status(404)
+        .json({ ok: false, mensaje: "Comodidad no encontrado" });
+    }
+    res.json({
+      ok: true,
+      mensaje: "Comodidad eliminada correctamente",
+    });
+  } catch (error) {
+    manejoErroresDB(res, error);
+  }
+};
 
 module.exports = {
-    obtenerComodidades,
-    crearComodidad
+  obtenerComodidades,
+  obtenerComodidadPorId,
+  crearComodidad,
+  editarComodidad,
+  eliminarComodidad,
 };
