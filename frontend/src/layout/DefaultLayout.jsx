@@ -1,41 +1,18 @@
-/**
- * DefaultLayout Component
- *
- * Main application layout wrapper that composes the primary UI structure
- * for authenticated/protected routes.
- *
- * Layout structure:
- * - AppSidebar: Collapsible navigation sidebar
- * - AppHeader: Top navigation bar with user menu and theme switcher
- * - AppContent: Main content area with route rendering
- * - AppFooter: Footer with links and copyright
- *
- * This layout is used for all routes defined in routes.js, providing
- * a consistent structure across the application.
- *
- * @component
- * @example
- * // Used in App.js for protected routes
- * <Route path="*" element={<DefaultLayout />} />
- */
-
 import React from 'react'
-import { AppContent, AppSidebar, AppFooter, AppHeader } from '../components/index'
+import { Navigate } from 'react-router-dom'
 
-/**
- * DefaultLayout functional component
- *
- * Renders the main application layout with:
- * - Fixed sidebar navigation
- * - Sticky header
- * - Flexible content area
- * - Footer at bottom
- *
- * Uses flexbox for proper content stretching and footer positioning.
- *
- * @returns {React.ReactElement} Complete application layout
- */
+import { AppContent, AppSidebar, AppFooter, AppHeader } from '../components/index'
+import { obtenerSesion } from '../service/sesion'
+
+// DISEÑO PRINCIPAL DEL PANEL (menu lateral, encabezado, contenido y pie de pagina)
+// Se usa para todas las rutas de routes.js (/panel/...)
+
 const DefaultLayout = () => {
+  // PROTECCION DEL PANEL: si nadie ha iniciado sesion, se manda al login
+  if (!obtenerSesion()) {
+    return <Navigate to="/panel" replace />
+  }
+
   return (
     <div>
       <AppSidebar />

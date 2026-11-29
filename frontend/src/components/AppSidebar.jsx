@@ -19,13 +19,9 @@ import navigation from '../_nav'
 const AppSidebar = () => {
   const dispatch = useDispatch()
 
-  const unfoldable = useSelector(
-    (state) => state.sidebarUnfoldable,
-  )
+  const unfoldable = useSelector((state) => state.sidebarUnfoldable)
 
-  const sidebarShow = useSelector(
-    (state) => state.sidebarShow,
-  )
+  const sidebarShow = useSelector((state) => state.sidebarShow)
 
   return (
     <CSidebar
@@ -44,29 +40,16 @@ const AppSidebar = () => {
       {/* ENCABEZADO DEL MENU LATERAL */}
 
       <CSidebarHeader className="border-bottom">
-
-        <CSidebarBrand
-          as={Link}
-          to="/panel/dashboard"
-          className="text-decoration-none"
-        >
+        <CSidebarBrand as={Link} to="/panel/dashboard" className="text-decoration-none">
           <span className="sidebar-brand-full">
             <span className="d-flex flex-column align-items-start gap-2">
+              <span className="fw-bold fs-5">Gran Hotel El Toro</span>
 
-              <span className="fw-bold fs-5">
-                Gran Hotel El Toro
-              </span>
-
-              <HotelBadge color="primary">
-                Panel administrativo
-              </HotelBadge>
-
+              <HotelBadge color="primary">Panel administrativo</HotelBadge>
             </span>
           </span>
 
-          <span className="sidebar-brand-narrow fw-bold">
-            GT
-          </span>
+          <span className="sidebar-brand-narrow fw-bold">GT</span>
         </CSidebarBrand>
 
         {/* BOTON CERRAR EN DISPOSITIVOS MOVILES */}
@@ -82,7 +65,6 @@ const AppSidebar = () => {
             })
           }
         />
-
       </CSidebarHeader>
 
       {/* OPCIONES DEL MENU */}
@@ -92,7 +74,6 @@ const AppSidebar = () => {
       {/* PIE DEL MENU LATERAL */}
 
       <CSidebarFooter className="border-top d-none d-lg-flex">
-
         <CSidebarToggler
           aria-label="Expandir o contraer menú lateral"
           onClick={() =>
@@ -102,9 +83,7 @@ const AppSidebar = () => {
             })
           }
         />
-
       </CSidebarFooter>
-
     </CSidebar>
   )
 }
