@@ -29,6 +29,7 @@ app.use('/api/pisos', require('./routes/pisos.routes'));
 app.use('/api/estadoshabitacion', require('./routes/estadoshabitacion.routes'));
 app.use('/api/comodidades', require('./routes/comodidades.routes'));
 app.use('/api/tipohabitacioncomodidades', require('./routes/tipohabitacioncomodidades.routes'));
+app.use('/api/reservaciones', require('./routes/reservaciones.routes'));
 
 // --- ENCENDIDO DEL SERVIDOR ---
 app.listen(PORT, () => {
