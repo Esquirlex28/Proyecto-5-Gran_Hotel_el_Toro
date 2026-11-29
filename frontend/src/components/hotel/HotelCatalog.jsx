@@ -50,6 +50,11 @@ import {
   HotelRegisterForm,
 } from './index'
 
+import RoomsDemo from '../landing/demos/RoomsDemo'
+import ServicesDemo from '../landing/demos/ServicesDemo'
+import CartDemo from '../landing/demos/CartDemo'
+import CheckoutDemo from '../landing/demos/CheckoutDemo'
+
 const HotelCatalog = () => {
   const [nombre, setNombre] = useState('')
   const [correo, setCorreo] = useState('')
@@ -751,6 +756,18 @@ const HotelCatalog = () => {
        >
           Esta es una demostración. No se eliminarán datos reales.
        </HotelConfirm>
+      <hr className="my-5" />
+      <RoomsDemo />
+
+      <hr className="my-5" />
+      <ServicesDemo />
+
+      <hr className="my-5" />
+      <CartDemo />
+
+      <hr className="my-5" />
+      <CheckoutDemo />
+
     </>
   )
 }

@@ -1,0 +1,272 @@
+// Colores del hotel
+$service-navy: #102a43;
+$service-gold: #c6a15b;
+$service-cream: #faf7f0;
+
+// Filtros de categorías
+.service-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.service-filter {
+  background: var(--cui-body-bg);
+  border: 1px solid var(--cui-border-color);
+  color: var(--cui-body-color);
+  border-radius: 25px;
+  padding: 8px 18px;
+  font-size: 14px;
+
+  &:hover,
+  &.active {
+    background: $service-gold;
+    border-color: $service-gold;
+    color: #081c2c;
+  }
+}
+
+// Buscador
+.service-search {
+  margin-bottom: 20px;
+
+  .input-group-text {
+    background: var(--cui-body-bg);
+    color: $service-gold;
+  }
+
+  input:focus {
+    border-color: $service-gold;
+    box-shadow: 0 0 0 3px rgba(198, 161, 91, 0.15);
+  }
+}
+
+// Tarjetas de servicios
+.service-card {
+  background: var(--cui-body-bg);
+  border: 1px solid var(--cui-border-color);
+  border-radius: 12px;
+  overflow: hidden;
+  transition: box-shadow 0.2s, transform 0.2s;
+
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
+  }
+
+  .card-footer {
+    background: transparent;
+    border-top: 0;
+    padding: 12px 16px 16px;
+  }
+}
+
+.service-card-image {
+  position: relative;
+
+  img {
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+  }
+}
+
+.service-image-placeholder {
+  height: 180px;
+  display: grid;
+  place-items: center;
+  background: var(--cui-tertiary-bg);
+  color: var(--cui-secondary-color);
+}
+
+.service-card-category {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: $service-gold !important;
+  color: #081c2c;
+  padding: 7px 10px;
+}
+
+.service-card-title {
+  color: $service-navy;
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.service-card-description {
+  color: var(--cui-secondary-color);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.service-card-price {
+  strong {
+    color: $service-navy;
+    font-size: 21px;
+  }
+
+  span {
+    color: var(--cui-secondary-color);
+    font-size: 13px;
+  }
+}
+
+.service-card-selected {
+  margin-top: 10px;
+  color: var(--cui-success-text-emphasis);
+  font-size: 13px;
+}
+
+// Selector de cantidades
+.quantity-selector {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.quantity-button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 7px;
+
+  &:hover {
+    background: $service-gold;
+    border-color: $service-gold;
+    color: #081c2c;
+  }
+}
+
+.quantity-value {
+  min-width: 25px;
+  text-align: center;
+  font-weight: 600;
+}
+
+// Barra inferior del carrito
+.service-cart-bar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  margin-top: 20px;
+  background: var(--cui-body-bg);
+  border: 1px solid $service-gold;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+}
+
+.service-cart-info {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.service-cart-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  background: $service-gold;
+  color: #081c2c;
+}
+
+.service-cart-count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 21px;
+  padding: 3px 6px;
+  border-radius: 20px;
+  background: $service-navy;
+  color: white;
+  font-size: 11px;
+  text-align: center;
+}
+
+.service-cart-label {
+  display: block;
+  color: var(--cui-secondary-color);
+  font-size: 13px;
+}
+
+.service-cart-total {
+  color: $service-navy;
+  font-size: 23px;
+}
+
+// Botones principales
+.service-add-button,
+.service-cart-continue {
+  background: $service-gold;
+  border-color: $service-gold;
+  color: #081c2c;
+  font-weight: 600;
+  border-radius: 7px;
+  padding: 10px 16px;
+
+  &:hover {
+    background: #b38d47;
+    border-color: #b38d47;
+    color: #081c2c;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
+// Modo oscuro
+[data-coreui-theme='dark'] {
+  .service-card,
+  .service-cart-bar {
+    background: #172e46;
+  }
+
+  .service-card {
+    border-color: #30465d;
+  }
+
+  .service-card-title,
+  .service-card-price strong,
+  .service-cart-total {
+    color: $service-gold;
+  }
+}
+
+// Adaptación a celulares
+@media (max-width: 576px) {
+  .service-filter {
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+
+  .service-card-image img {
+    height: 160px;
+  }
+
+  .service-cart-bar {
+    flex-wrap: wrap;
+    padding: 12px;
+  }
+
+  .service-cart-continue {
+    width: 100%;
+  }
+
+  .service-cart-total {
+    font-size: 20px;
+  }
+}
