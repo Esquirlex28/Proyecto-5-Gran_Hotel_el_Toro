@@ -1,0 +1,126 @@
+// Datos del cliente autenticado
+$checkout-navy: #102a43;
+$checkout-gold: #c6a15b;
+$checkout-cream: #faf7f0;
+
+.guest-data-item {
+  padding: 12px 15px;
+  border: 1px solid var(--cui-border-color);
+  border-radius: 8px;
+
+  span {
+    display: block;
+    font-size: 13px;
+    color: var(--cui-secondary-color);
+    margin-bottom: 5px;
+  }
+
+  strong {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+}
+
+// Desglose de la modalidad de pago
+.payment-breakdown {
+  margin-top: 20px;
+  padding: 15px;
+  background: var(--cui-tertiary-bg);
+  border-radius: 8px;
+}
+
+// Fechas y huéspedes
+.booking-review-stay {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  font-size: 13px;
+  color: var(--cui-secondary-color);
+  margin-bottom: 15px;
+
+  svg {
+    color: $checkout-gold;
+  }
+}
+
+// Información final de la reservación
+.booking-confirmation-details {
+  background: var(--cui-tertiary-bg);
+  padding: 15px;
+  margin-top: 18px;
+  border-radius: 8px;
+
+  h4 {
+    color: $checkout-navy;
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 15px;
+
+    svg {
+      color: $checkout-gold;
+    }
+  }
+}
+
+.booking-review-pay-now {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 15px;
+  color: $checkout-navy;
+
+  strong {
+    font-size: 23px;
+    font-weight: 700;
+  }
+}
+
+// Indicador del paso actual
+.checkout-step.active .checkout-step-number {
+  background: var(--cui-body-bg);
+  border-color: $checkout-gold;
+  color: #87652e;
+}
+
+// Ajustes para modo oscuro
+[data-coreui-theme='dark'] {
+  .guest-data-item {
+    background: #102a43;
+    border-color: #30465d;
+  }
+
+  .payment-breakdown,
+  .booking-confirmation-details {
+    background: #102a43;
+  }
+
+  .booking-confirmation-details h4,
+  .booking-review-pay-now,
+  .checkout-step.active .checkout-step-number {
+    color: #e5c78e;
+  }
+
+  .checkout-step.active .checkout-step-number {
+    background: #172e46;
+  }
+}
+
+// Adaptación a celulares
+@media (max-width: 576px) {
+  .booking-review-stay {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .booking-review-pay-now strong {
+    font-size: 19px;
+  }
+
+  .booking-confirmation-details,
+  .payment-breakdown {
+    padding: 12px;
+  }
+}
