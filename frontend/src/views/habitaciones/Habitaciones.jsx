@@ -3,8 +3,6 @@ import { useNavigate } from 'react-router-dom'
 import { CRow, CCol } from '@coreui/react'
 import { cilPlus, cilBed } from '@coreui/icons'
 
-import { CardHabitacion } from './CardHabitacion'
-
 import { getHabitaciones } from '../../service/api'
 
 import {
@@ -14,7 +12,25 @@ import {
   HotelEmpty,
   HotelLoader,
   HotelAlert,
+  HotelRoomCard,
 } from '../../components/hotel'
+
+import habitacion1 from './../../assets/images/habitacion-1.jpg'
+import habitacion2 from './../../assets/images/habitacion-2.jpg'
+import habitacion3 from './../../assets/images/habitacion-3.jpg'
+import habitacion4 from './../../assets/images/habitacion-4.jpg'
+import habitacion5 from './../../assets/images/habitacion-5.jpg'
+import habitacion6 from './../../assets/images/habitacion-6.jpg'
+
+// Imagen que corresponde a cada tipo de habitación
+const imagenesPorTipo = {
+  'Sencilla Deluxe': habitacion1,
+  'Doble Deluxe': habitacion2,
+  'Junior Suite': habitacion3,
+  'Suite Ejecutiva': habitacion4,
+  Familiar: habitacion5,
+  'Suite Presidencial': habitacion6,
+}
 
 const Habitaciones = () => {
   const navigate = useNavigate()
@@ -25,47 +41,19 @@ const Habitaciones = () => {
   const [error, setError] = useState('')
 
   // OBTENER HABITACIONES DESDE EL BACKEND
-
   useEffect(() => {
-    let activo = true
-
-    setCargando(true)
-    setError('')
-
     getHabitaciones()
       .then((res) => {
-        if (!activo) return
-
-        if (!Array.isArray(res)) {
-          throw new Error(
-            'Respuesta incorrecta del servidor',
-          )
+        if (!res.ok) {
+          setError(res.mensaje)
         }
-
-        setHabitaciones(res)
+        setHabitaciones(res.datos)
+        setCargando(false)
       })
-
       .catch((e) => {
-        console.error(e)
-
-        if (activo) {
-          setError(
-            'No fue posible obtener las habitaciones del servidor.',
-          )
-        }
+        setError(e.mensaje)
       })
-
-      .finally(() => {
-        if (activo) {
-          setCargando(false)
-        }
-      })
-
-    return () => {
-      activo = false
-    }
   }, [])
-
   // BUSCADOR DE HABITACIONES
 
   const habitacionesFiltradas = habitaciones.filter((h) =>
@@ -85,7 +73,6 @@ const Habitaciones = () => {
 
   return (
     <>
-
       {/* ENCABEZADO DE LA PANTALLA */}
 
       <HotelPageHeader
@@ -114,9 +101,7 @@ const Habitaciones = () => {
             value={busqueda}
             placeholder="Buscar habitación..."
             disabled={cargando || Boolean(error)}
-            onChange={(e) =>
-              setBusqueda(e.target.value)
-            }
+            onChange={(e) => setBusqueda(e.target.value)}
             onClear={() => setBusqueda('')}
           />
         </CCol>
@@ -125,11 +110,7 @@ const Habitaciones = () => {
       {/* MENSAJE DE ERROR */}
 
       {error && (
-        <HotelAlert
-          color="danger"
-          title="Error de conexión"
-          className="mb-4"
-        >
+        <HotelAlert color="danger" title="Error de conexión" className="mb-4">
           {error}
         </HotelAlert>
       )}
@@ -137,92 +118,72 @@ const Habitaciones = () => {
       {/* INDICADOR DE CARGA */}
 
       {cargando ? (
-        <HotelLoader
-          message="Cargando habitaciones..."
-        />
-      ) : !error && (
+        <HotelLoader message="Cargando habitaciones..." />
+      ) : (
+        !error && (
+          <>
+            {/* CANTIDAD DE HABITACIONES */}
 
-        <>
+            <p className="text-body-secondary mb-3">
+              Mostrando {habitacionesFiltradas.length} de {habitaciones.length} habitaciones.
+            </p>
 
-          {/* CANTIDAD DE HABITACIONES */}
+            {/* LISTADO DE HABITACIONES */}
 
-          <p className="text-body-secondary mb-3">
-            Mostrando {habitacionesFiltradas.length} de{' '}
-            {habitaciones.length} habitaciones.
-          </p>
+            {habitacionesFiltradas.length > 0 ? (
+              <CRow xs={{ cols: 1 }} md={{ cols: 2 }} lg={{ cols: 2 }} className="g-4 mb-4">
+                {habitacionesFiltradas.map((h) => (
+                  <CCol key={h.ID_Habitacion}>
+                    <HotelRoomCard
+                      habitacion={{
+                        numero: h.Numero_Habitacion,
+                        nombre: h.Nombre_Tipo,
+                        tipo: h.Nombre_Tipo,
+                        descripcion: h.Tipo_Vista,
+                        capacidad: h.Capacidad_Maxima,
+                        precio: h.Tarifa_Base,
+                        estado: h.Nombre_Estado,
+                        imagen: h.Nombre_Tipo ? imagenesPorTipo[h.Nombre_Tipo] : habitacion1,
+                        servicios: h.Comodidades ? h.Comodidades.split(',') : [],
+                      }}
+                      onView={() => navigate(`/panel/habitaciones/${h.ID_Habitacion}`)}
+                      onEdit={() => navigate(`/panel/habitaciones/${h.ID_Habitacion}/editar`)}
+                    />
+                  </CCol>
+                ))}
+              </CRow>
+            ) : (
+              /* ESTADO VACIO */
 
-          {/* LISTADO DE HABITACIONES */}
-
-          {habitacionesFiltradas.length > 0 ? (
-
-            <CRow
-              xs={{ cols: 1 }}
-              md={{ cols: 2 }}
-              lg={{ cols: 3 }}
-              className="g-4 mb-4"
-            >
-
-              {habitacionesFiltradas.map((h) => (
-                <CCol key={h.ID_Habitacion}>
-
-                  <CardHabitacion
-                    ID_Habitacion={h.ID_Habitacion}
-                    Numero_Habitacion={h.Numero_Habitacion}
-                    Nombre_Estado={h.Nombre_Estado}
-                    Nombre_Tipo={h.Nombre_Tipo}
-                    Capacidad_Maxima={h.Capacidad_Maxima}
-                    Tarifa_Base={h.Tarifa_Base}
-                    Nombre_Piso={h.Nombre_Piso}
-                    Tipo_Vista={h.Tipo_Vista}
-                  />
-
-                </CCol>
-              ))}
-
-            </CRow>
-
-          ) : (
-
-            /* ESTADO VACIO */
-
-            <HotelEmpty
-              title={
-                busqueda.trim()
-                  ? 'No se encontraron habitaciones'
-                  : 'No hay habitaciones registradas'
-              }
-
-              description={
-                busqueda.trim()
-                  ? 'Intente buscar con otro número, tipo, piso o estado.'
-                  : 'Agregue una habitación para comenzar.'
-              }
-
-              actionText={
-                busqueda.trim()
-                  ? 'Limpiar búsqueda'
-                  : 'Crear habitación'
-              }
-
-              actionIcon={
-                busqueda.trim() ? undefined : cilPlus
-              }
-
-              onAction={() => {
-                if (busqueda.trim()) {
-                  setBusqueda('')
-                } else {
-                  navigate('/panel/habitaciones/form')
+              <HotelEmpty
+                title={
+                  busqueda.trim()
+                    ? 'No se encontraron habitaciones'
+                    : 'No hay habitaciones registradas'
                 }
-              }}
-            />
 
-          )}
+                description={
+                  busqueda.trim()
+                    ? 'Intente buscar con otro número, tipo, piso o estado.'
+                    : 'Agregue una habitación para comenzar.'
+                }
 
-        </>
+                actionText={busqueda.trim() ? 'Limpiar búsqueda' : 'Crear habitación'}
 
+                actionIcon={busqueda.trim() ? undefined : cilPlus}
+
+                onAction={() => {
+                  if (busqueda.trim()) {
+                    setBusqueda('')
+                  } else {
+                    navigate('/panel/habitaciones/form')
+                  }
+                }}
+              />
+            )}
+          </>
+        )
       )}
-
     </>
   )
 }

@@ -38,19 +38,16 @@ const HotelRoomCard = ({
     limpieza: 'info',
   }
 
-  const estadoActual = String(
-    estado ?? '',
-  ).trim().toLowerCase()
+  const estadoActual = String(estado ?? '')
+    .trim()
+    .toLowerCase()
 
   const disponible = estadoActual === 'disponible'
 
   // FORMATO DEL PRECIO
 
   const precioValido =
-    precio !== null &&
-    precio !== undefined &&
-    precio !== '' &&
-    Number.isFinite(Number(precio))
+    precio !== null && precio !== undefined && precio !== '' && Number.isFinite(Number(precio))
 
   const precioFormateado = precioValido
     ? new Intl.NumberFormat('es-HN', {
@@ -59,19 +56,13 @@ const HotelRoomCard = ({
       }).format(Number(precio))
     : '—'
 
-  const mostrarImagen =
-    imagen && failedImage !== imagen
+  const mostrarImagen = imagen && failedImage !== imagen
 
   return (
-    <HotelCard
-      className={`hotel-room-card ${className}`}
-      hoverable
-    >
-
+    <HotelCard className={`hotel-room-card ${className}`} hoverable>
       {/* IMAGEN DE LA HABITACION */}
 
       <div className="hotel-room-image-container">
-
         {mostrarImagen ? (
           <img
             src={imagen}
@@ -101,81 +92,50 @@ const HotelRoomCard = ({
         )}
 
         <div className="hotel-room-status">
-          <HotelBadge
-            color={
-              coloresEstado[estadoActual] || 'secondary'
-            }
-          >
+          <HotelBadge color={coloresEstado[estadoActual] || 'secondary'}>
             {estado || 'Sin estado'}
           </HotelBadge>
         </div>
-
       </div>
 
       {/* INFORMACION PRINCIPAL */}
 
       <div className="hotel-room-content">
+        <div className="hotel-room-type">{tipo || 'Habitación'}</div>
 
-        <div className="hotel-room-type">
-          {tipo || 'Habitación'}
-        </div>
+        <h5 className="hotel-room-title">{nombre || `Habitación ${numero ?? ''}`}</h5>
 
-        <h5 className="hotel-room-title">
-          {nombre || `Habitación ${numero ?? ''}`}
-        </h5>
+        {numero != null && <div className="hotel-room-number">Número: {numero}</div>}
 
-        {numero != null && (
-          <div className="hotel-room-number">
-            Número: {numero}
-          </div>
-        )}
-
-        {descripcion && (
-          <p className="hotel-room-description">
-            {descripcion}
-          </p>
-        )}
+        {descripcion && <p className="hotel-room-description">{descripcion}</p>}
 
         {/* CAPACIDAD */}
 
         {capacidad != null && (
           <div className="hotel-room-capacity">
-            Capacidad: {capacidad}{' '}
-            {Number(capacidad) === 1
-              ? 'huésped'
-              : 'huéspedes'}
+            Capacidad: {capacidad} {Number(capacidad) === 1 ? 'huésped' : 'huéspedes'}
           </div>
         )}
 
         {/* SERVICIOS */}
 
-        {Array.isArray(servicios) &&
-          servicios.length > 0 && (
-            <div className="hotel-room-services">
-              {servicios.map((servicio, index) => (
-                <HotelBadge
-                  key={`${servicio}-${index}`}
-                  color="secondary"
-                >
-                  {servicio}
-                </HotelBadge>
-              ))}
-            </div>
-          )}
+        {Array.isArray(servicios) && servicios.length > 0 && (
+          <div className="hotel-room-services">
+            {servicios.map((servicio, index) => (
+              <HotelBadge key={`${servicio}-${index}`} color="secondary">
+                {servicio}
+              </HotelBadge>
+            ))}
+          </div>
+        )}
 
         {/* PRECIO POR NOCHE */}
 
         {showPrice && (
           <div className="hotel-room-price-section">
+            <span className="hotel-room-price">{precioFormateado}</span>
 
-            <span className="hotel-room-price">
-              {precioFormateado}
-            </span>
-
-            <span className="hotel-room-price-label">
-              / noche
-            </span>
-
+            <span className="hotel-room-price-label">/ noche</span>
           </div>
         )}
 
@@ -183,13 +143,8 @@ const HotelRoomCard = ({
 
         {(onView || onReserve || onEdit) && (
           <div className="hotel-room-actions">
-
             {onView && (
-              <HotelButton
-                color="secondary"
-                variant="outline"
-                onClick={() => onView(habitacion)}
-              >
+              <HotelButton color="secondary" variant="outline" onClick={() => onView(habitacion)}>
                 Ver detalles
               </HotelButton>
             )}
@@ -205,20 +160,13 @@ const HotelRoomCard = ({
             )}
 
             {onEdit && (
-              <HotelButton
-                color="primary"
-                variant="outline"
-                onClick={() => onEdit(habitacion)}
-              >
+              <HotelButton color="primary" variant="outline" onClick={() => onEdit(habitacion)}>
                 Modificar
               </HotelButton>
             )}
-
           </div>
         )}
-
       </div>
-
     </HotelCard>
   )
 }

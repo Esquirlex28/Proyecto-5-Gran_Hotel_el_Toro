@@ -17,7 +17,9 @@ const FormEmpleados = React.lazy(() => import('./views/empleados/FormEmpleados')
 const Cargo = React.lazy(() => import('./views/cargos/Cargo'))
 const FormCargo = React.lazy(() => import('./views/cargos/FormCargo'))
 const EstadosHabitacion = React.lazy(() => import('./views/estadosHabitacion/EstadosHabitacion'))
-const FormEstadoHabitacion = React.lazy(() => import('./views/estadosHabitacion/FormEstadoHabitacion'))
+const FormEstadoHabitacion = React.lazy(
+  () => import('./views/estadosHabitacion/FormEstadoHabitacion'),
+)
 const Comodidades = React.lazy(() => import('./views/comodidades/Comodidades'))
 
 // Catalogo de componentes
@@ -34,7 +36,12 @@ const routes = [
   { path: '/panel/habitaciones/:id/editar', name: 'Editar', element: FormHabitacion },
 
   // Tipos de habitacion
-  { path: '/panel/tipohabitacion', exact: true, name: 'Tipos de Habitacion', element: TipoHabitacion },
+  {
+    path: '/panel/tipohabitacion',
+    exact: true,
+    name: 'Tipos de Habitacion',
+    element: TipoHabitacion,
+  },
   { path: '/panel/tipohabitacion/form', name: 'Formulario', element: FormTipoHabitacion },
 
   // Pisos
@@ -43,7 +50,12 @@ const routes = [
   { path: '/panel/pisos/:id/editar', name: 'Editar', element: FormPiso },
 
   // Estados de habitacion
-  { path: '/panel/estadoshabitacion', exact: true, name: 'Estados de Habitacion', element: EstadosHabitacion },
+  {
+    path: '/panel/estadoshabitacion',
+    exact: true,
+    name: 'Estados de Habitacion',
+    element: EstadosHabitacion,
+  },
   { path: '/panel/estadoshabitacion/form', name: 'Formulario', element: FormEstadoHabitacion },
 
   // Comodidades
