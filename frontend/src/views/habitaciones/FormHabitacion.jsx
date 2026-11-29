@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { CRow, CCol } from '@coreui/react'
 
 import CIcon from '@coreui/icons-react'
-import { cilBed, cilCheckCircle, cilWarning } from '@coreui/icons'
+import { cilBed } from '@coreui/icons'
 
 import {
   HotelForm,
@@ -12,8 +12,7 @@ import {
   HotelTextarea,
   HotelAlert,
   HotelLoader,
-  HotelModal,
-  HotelButton,
+  HotelResultModal,
 } from '../../components/hotel'
 
 import {
@@ -123,11 +122,19 @@ const FormHabitacion = () => {
   }
 
   // ID DEL PISO
-  // Si el usuario eligio un piso en el select se usa ese.
-  // Si no (edicion recien cargada), se busca en la lista de pisos el que tenga el mismo nombre.
+  // La vista de habitaciones no trae el ID_Piso, solo el nombre.
+  // 1. Si el usuario eligio un piso en el select, se usa ese.
+  // 2. Si no (edicion recien cargada), se busca el piso que tenga el mismo nombre.
 
-  const idPiso =
-    habitacion.ID_Piso || pisos.find((p) => p.Nombre_Piso === habitacion.Nombre_Piso)?.ID_Piso || ''
+  let idPiso = habitacion.ID_Piso
+
+  if (!idPiso) {
+    const pisoEncontrado = pisos.find((p) => p.Nombre_Piso === habitacion.Nombre_Piso)
+
+    if (pisoEncontrado) {
+      idPiso = pisoEncontrado.ID_Piso
+    }
+  }
 
   // GUARDAR HABITACION
   const handleSubmit = (e) => {
@@ -149,7 +156,6 @@ const FormHabitacion = () => {
       : postHabitacion(peticionHabitacion)
 
     setGuardando(true)
-    console.log(peticionHabitacion)
 
     peticion
       // fetch no falla con errores 400/409/500: el backend responde { ok: false, mensaje }
@@ -184,25 +190,7 @@ const FormHabitacion = () => {
     <>
       {/* MODAL CON EL RESULTADO DE LA PETICION */}
 
-      <HotelModal
-        visible={resultado !== null}
-        onClose={cerrarModal}
-        title={resultado?.ok ? 'Operación exitosa' : 'Error'}
-        icon={
-          <CIcon
-            icon={resultado?.ok ? cilCheckCircle : cilWarning}
-            size="xl"
-            className={resultado?.ok ? 'text-success' : 'text-danger'}
-          />
-        }
-        footer={
-          <HotelButton color={resultado?.ok ? 'success' : 'danger'} onClick={cerrarModal}>
-            Aceptar
-          </HotelButton>
-        }
-      >
-        {resultado?.mensaje}
-      </HotelModal>
+      <HotelResultModal resultado={resultado} onClose={cerrarModal} />
 
       {/* ERROR AL CARGAR LOS DATOS */}
 

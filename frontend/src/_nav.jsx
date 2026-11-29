@@ -2,9 +2,11 @@ import React from 'react'
 import CIcon from '@coreui/icons-react'
 import {
   cilBed,
+  cilBriefcase,
   cilBuilding,
+  cilContact,
   cilFlagAlt,
-  cilMap,
+  cilGlobeAlt,
   cilPeople,
   cilSpeedometer,
   cilStar,
@@ -55,7 +57,7 @@ const _nav = [
     component: CNavItem,
     name: 'Paises',
     to: '/panel/paises',
-    icon: <CIcon icon={cilMap} customClassName="nav-icon" />,
+    icon: <CIcon icon={cilGlobeAlt} customClassName="nav-icon" />,
   },
   {
     component: CNavItem,
@@ -67,13 +69,13 @@ const _nav = [
     component: CNavItem,
     name: 'Empleados',
     to: '/panel/empleados',
-    icon: <CIcon icon={cilPeople} customClassName="nav-icon" />,
+    icon: <CIcon icon={cilContact} customClassName="nav-icon" />,
   },
   {
     component: CNavItem,
     name: 'Cargos',
     to: '/panel/cargos',
-    icon: <CIcon icon={cilTags} customClassName="nav-icon" />,
+    icon: <CIcon icon={cilBriefcase} customClassName="nav-icon" />,
   },
 ]
 

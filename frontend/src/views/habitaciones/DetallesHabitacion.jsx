@@ -14,8 +14,6 @@ import {
   cilBuilding,
   cilWindow,
   cilStar,
-  cilCheckCircle,
-  cilWarning,
 } from '@coreui/icons'
 
 import { obtenerImagenHabitacion } from './imagenesHabitacion'
@@ -26,7 +24,7 @@ import {
   HotelButton,
   HotelCard,
   HotelConfirm,
-  HotelModal,
+  HotelResultModal,
   HotelAlert,
   HotelPageHeader,
   HotelLoader,
@@ -60,18 +58,17 @@ const DetallesHabitacion = () => {
       .then((res) => {
         if (!res.ok) {
           setError(res.mensaje)
+          return
         }
         setHabitacion(res.datos)
-        setCargando(false)
       })
-      .catch((e) => setError(e.mensaje))
-  }, [])
+      .catch(() => setError('No fue posible conectar con el servidor.'))
+      .finally(() => setCargando(false))
+  }, [id])
 
   // ELIMINAR HABITACION
 
-  const eliminarHabitacion = (e) => {
-    e?.preventDefault()
-
+  const eliminarHabitacion = () => {
     setEliminando(true)
 
     deleteHabitacion(id)
@@ -327,25 +324,7 @@ const DetallesHabitacion = () => {
 
       {/* MODAL CON EL RESULTADO DEL DELETE */}
 
-      <HotelModal
-        visible={resultado !== null}
-        onClose={cerrarResultado}
-        title={resultado?.ok ? 'Operación exitosa' : 'Error'}
-        icon={
-          <CIcon
-            icon={resultado?.ok ? cilCheckCircle : cilWarning}
-            size="xl"
-            className={resultado?.ok ? 'text-success' : 'text-danger'}
-          />
-        }
-        footer={
-          <HotelButton color={resultado?.ok ? 'success' : 'danger'} onClick={cerrarResultado}>
-            Aceptar
-          </HotelButton>
-        }
-      >
-        {resultado?.mensaje}
-      </HotelModal>
+      <HotelResultModal resultado={resultado} onClose={cerrarResultado} />
     </>
   )
 }

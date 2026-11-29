@@ -21,6 +21,7 @@ const FormEstadoHabitacion = React.lazy(
   () => import('./views/estadosHabitacion/FormEstadoHabitacion'),
 )
 const Comodidades = React.lazy(() => import('./views/comodidades/Comodidades'))
+const FormComodidad = React.lazy(() => import('./views/comodidades/FormComodidad'))
 
 // Catalogo de componentes
 const HotelCatalog = React.lazy(() => import('./components/hotel/HotelCatalog'))
@@ -43,6 +44,7 @@ const routes = [
     element: TipoHabitacion,
   },
   { path: '/panel/tipohabitacion/form', name: 'Formulario', element: FormTipoHabitacion },
+  { path: '/panel/tipohabitacion/:id/editar', name: 'Editar', element: FormTipoHabitacion },
 
   // Pisos
   { path: '/panel/pisos', exact: true, name: 'Pisos', element: Pisos },
@@ -57,25 +59,36 @@ const routes = [
     element: EstadosHabitacion,
   },
   { path: '/panel/estadoshabitacion/form', name: 'Formulario', element: FormEstadoHabitacion },
+  {
+    path: '/panel/estadoshabitacion/:id/editar',
+    name: 'Editar',
+    element: FormEstadoHabitacion,
+  },
 
   // Comodidades
   { path: '/panel/comodidades', exact: true, name: 'Comodidades', element: Comodidades },
+  { path: '/panel/comodidades/form', name: 'Formulario', element: FormComodidad },
+  { path: '/panel/comodidades/:id/editar', name: 'Editar', element: FormComodidad },
 
   // Paises
   { path: '/panel/paises', exact: true, name: 'Paises', element: Paises },
   { path: '/panel/paises/form', exact: true, name: 'Formulario', element: FormPais },
+  { path: '/panel/paises/:id/editar', name: 'Editar', element: FormPais },
 
   // Clientes
   { path: '/panel/clientes', exact: true, name: 'Clientes', element: Clientes },
   { path: '/panel/clientes/form', exact: true, name: 'Formulario', element: FormClientes },
+  { path: '/panel/clientes/:id/editar', name: 'Editar', element: FormClientes },
 
   // Empleados
   { path: '/panel/empleados', exact: true, name: 'Empleados', element: Empleados },
   { path: '/panel/empleados/form', exact: true, name: 'Formulario', element: FormEmpleados },
+  { path: '/panel/empleados/:id/editar', name: 'Editar', element: FormEmpleados },
 
   // Cargos
   { path: '/panel/cargos', exact: true, name: 'Cargos', element: Cargo },
   { path: '/panel/cargos/form', exact: true, name: 'Formulario', element: FormCargo },
+  { path: '/panel/cargos/:id/editar', name: 'Editar', element: FormCargo },
 
   // Ruta temporal para probar los componentes
   { path: '/panel/componentes', name: 'Componentes', element: HotelCatalog },

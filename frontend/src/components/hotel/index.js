@@ -29,6 +29,7 @@ export { default as HotelEmpty } from './HotelEmpty'
 // Ventanas emergentes
 export { default as HotelModal } from './HotelModal'
 export { default as HotelConfirm } from './HotelConfirm'
+export { default as HotelResultModal } from './HotelResultModal'
 
 // Encabezados y estadisticas
 export { default as HotelPageHeader } from './HotelPageHeader'
@@ -36,6 +37,7 @@ export { default as HotelStatCard } from './HotelStatCard'
 export { default as HotelLogo } from './HotelLogo'
 export { default as HotelPasswordInput } from './HotelPasswordInput'
 export { default as HotelCheckbox } from './HotelCheckbox'
+export { default as HotelSwitch } from './HotelSwitch'
 export { default as HotelDateInput } from './HotelDateInput'
 export { default as HotelFileInput } from './HotelFileInput'
 export { default as HotelAvatar } from './HotelAvatar'

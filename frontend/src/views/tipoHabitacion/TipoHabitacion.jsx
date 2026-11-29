@@ -2,16 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import CIcon from '@coreui/icons-react'
-
-import {
-  cilPlus,
-  cilTags,
-  cilPeople,
-  cilDollar,
-  cilPencil,
-  cilTrash,
-  cilStar,
-} from '@coreui/icons'
+import { cilPlus, cilTags, cilPeople, cilPencil, cilTrash, cilStar } from '@coreui/icons'
 
 import {
   HotelPageHeader,
@@ -19,15 +10,15 @@ import {
   HotelCard,
   HotelTable,
   HotelSearch,
-  HotelModal,
+  HotelConfirm,
+  HotelResultModal,
   HotelAlert,
   HotelLoader,
 } from '../../components/hotel'
 
-import {
-  getTiposHabitacion,
-  getComodidadesPorTipo,
-} from '../../service/api'
+import { getTiposHabitacion, deleteTipoHabitacion } from '../../service/api'
+
+import ComodidadesTipoModal from './ComodidadesTipoModal'
 
 const TipoHabitacion = () => {
   const navigate = useNavigate()
@@ -37,130 +28,71 @@ const TipoHabitacion = () => {
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
 
+  // TIPO CUYAS COMODIDADES SE ESTAN VIENDO (null = ventana cerrada)
   const [tipoComodidades, setTipoComodidades] = useState(null)
-  const [comodidades, setComodidades] = useState([])
-  const [cargandoComodidades, setCargandoComodidades] = useState(false)
-  const [errorComodidades, setErrorComodidades] = useState('')
 
-  // OBTENER TIPOS DE HABITACION
+  // ELIMINAR: tipo seleccionado (null = confirmacion cerrada)
+  const [tipoEliminar, setTipoEliminar] = useState(null)
+  const [eliminando, setEliminando] = useState(false)
 
-  useEffect(() => {
-    let activo = true
+  // RESULTADO DEL DELETE: null = sin mostrar, { ok, mensaje } = mostrar modal
+  const [resultado, setResultado] = useState(null)
 
-    setCargando(true)
-    setError('')
+  // OBTENER TIPOS DE HABITACION DESDE EL BACKEND
 
+  const cargarTipos = () => {
     getTiposHabitacion()
       .then((res) => {
-        if (!activo) return
-
-        if (!Array.isArray(res)) {
-          throw new Error(
-            'Respuesta incorrecta del servidor',
-          )
+        if (!res.ok) {
+          setError(res.mensaje)
+          return
         }
-
-        setTipos(res)
+        setTipos(res.datos)
       })
-
-      .catch((e) => {
-        console.error(e)
-
-        if (activo) {
-          setError(
-            'No fue posible obtener los tipos de habitación.',
-          )
-        }
-      })
-
-      .finally(() => {
-        if (activo) {
-          setCargando(false)
-        }
-      })
-
-    return () => {
-      activo = false
-    }
-  }, [])
-
-  // ABRIR VENTANA DE COMODIDADES
-
-  const verComodidades = (tipo) => {
-    setComodidades([])
-    setErrorComodidades('')
-    setCargandoComodidades(true)
-    setTipoComodidades(tipo)
+      .catch(() => setError('No fue posible conectar con el servidor.'))
+      .finally(() => setCargando(false))
   }
 
-  // OBTENER COMODIDADES DEL TIPO SELECCIONADO
-
   useEffect(() => {
-    if (!tipoComodidades) return
+    cargarTipos()
+  }, [])
 
-    let activo = true
+  // ELIMINAR TIPO DE HABITACION
 
-    getComodidadesPorTipo(
-      tipoComodidades.ID_Tipo_Habitacion,
-    )
+  const eliminarTipo = () => {
+    setEliminando(true)
+
+    deleteTipoHabitacion(tipoEliminar.ID_Tipo_Habitacion)
+      // El backend responde { ok, mensaje } tanto si sale bien como si falla
       .then((res) => {
-        if (!activo) return
+        setResultado({
+          ok: Boolean(res.ok),
+          mensaje: res.mensaje || (res.ok ? 'Tipo eliminado.' : 'No fue posible eliminar.'),
+        })
 
-        if (!Array.isArray(res)) {
-          throw new Error(
-            'Respuesta incorrecta del servidor',
-          )
-        }
-
-        setComodidades(res)
-      })
-
-      .catch((e) => {
-        console.error(e)
-
-        if (activo) {
-          setErrorComodidades(
-            'No fue posible obtener las comodidades.',
-          )
+        // Si se elimino, se vuelve a pedir la lista para que ya no aparezca
+        if (res.ok) {
+          cargarTipos()
         }
       })
-
+      .catch(() => setResultado({ ok: false, mensaje: 'No fue posible conectar con el servidor.' }))
       .finally(() => {
-        if (activo) {
-          setCargandoComodidades(false)
-        }
+        setEliminando(false)
+        setTipoEliminar(null)
       })
-
-    return () => {
-      activo = false
-    }
-  }, [tipoComodidades])
-
-  // CERRAR VENTANA DE COMODIDADES
-
-  const cerrarComodidades = () => {
-    setTipoComodidades(null)
-    setComodidades([])
-    setErrorComodidades('')
-    setCargandoComodidades(false)
   }
 
   // BUSCADOR DE TIPOS DE HABITACION
 
   const tiposFiltrados = tipos.filter((t) =>
-    [
-      t.ID_Tipo_Habitacion,
-      t.Nombre_Tipo,
-      t.Capacidad_Maxima,
-      t.Tarifa_Base,
-    ]
+    [t.ID_Tipo_Habitacion, t.Nombre_Tipo, t.Capacidad_Maxima, t.Tarifa_Base]
       .map((valor) => String(valor ?? ''))
       .join(' ')
       .toLowerCase()
       .includes(busqueda.trim().toLowerCase()),
   )
 
-  // COLUMNAS DE LA TABLA DE TIPOS
+  // COLUMNAS DE LA TABLA
 
   const columns = [
     {
@@ -172,11 +104,7 @@ const TipoHabitacion = () => {
       label: 'Nombre',
       render: (t) => (
         <>
-          <CIcon
-            icon={cilTags}
-            className="me-2 text-body-secondary"
-          />
-
+          <CIcon icon={cilTags} className="me-2 text-body-secondary" />
           <strong>{t.Nombre_Tipo}</strong>
         </>
       ),
@@ -186,11 +114,7 @@ const TipoHabitacion = () => {
       label: 'Capacidad máxima',
       render: (t) => (
         <>
-          <CIcon
-            icon={cilPeople}
-            className="me-2 text-body-secondary"
-          />
-
+          <CIcon icon={cilPeople} className="me-2 text-body-secondary" />
           {t.Capacidad_Maxima}
         </>
       ),
@@ -200,11 +124,7 @@ const TipoHabitacion = () => {
       label: 'Tarifa base',
       render: (t) => (
         <>
-          <CIcon
-            icon={cilDollar}
-            className="me-2 text-body-secondary"
-          />
-
+          <span className="me-1 text-body-secondary">L</span>
           {Number(t.Tarifa_Base).toFixed(2)}
         </>
       ),
@@ -215,13 +135,12 @@ const TipoHabitacion = () => {
       className: 'text-center',
       render: (t) => (
         <div className="d-flex flex-wrap justify-content-center gap-2">
-
           <HotelButton
             color="info"
             size="sm"
             variant="outline"
             icon={cilStar}
-            onClick={() => verComodidades(t)}
+            onClick={() => setTipoComodidades(t)}
           >
             Comodidades
           </HotelButton>
@@ -231,7 +150,7 @@ const TipoHabitacion = () => {
             size="sm"
             variant="outline"
             icon={cilPencil}
-            disabled
+            onClick={() => navigate(`/panel/tipohabitacion/${t.ID_Tipo_Habitacion}/editar`)}
           >
             Modificar
           </HotelButton>
@@ -241,47 +160,17 @@ const TipoHabitacion = () => {
             size="sm"
             variant="outline"
             icon={cilTrash}
-            disabled
+            onClick={() => setTipoEliminar(t)}
           >
             Eliminar
           </HotelButton>
-
         </div>
-      ),
-    },
-  ]
-
-  // COLUMNAS DE LA TABLA DE COMODIDADES
-
-  const columnsComodidades = [
-    {
-      key: 'Nombre_Comodidad',
-      label: 'Comodidad',
-      render: (c) => (
-        <>
-          <CIcon
-            icon={cilStar}
-            className="me-2 text-body-secondary"
-          />
-
-          <strong>{c.Nombre_Comodidad}</strong>
-        </>
-      ),
-    },
-    {
-      key: 'Observaciones',
-      label: 'Observaciones',
-      render: (c) => (
-        <span className="text-body-secondary">
-          {c.Observaciones || '—'}
-        </span>
       ),
     },
   ]
 
   return (
     <>
-
       {/* ENCABEZADO PRINCIPAL */}
 
       <HotelPageHeader
@@ -293,9 +182,7 @@ const TipoHabitacion = () => {
             color="primary"
             variant="outline"
             icon={cilPlus}
-            onClick={() =>
-              navigate('/panel/tipohabitacion/form')
-            }
+            onClick={() => navigate('/panel/tipohabitacion/form')}
           >
             Crear tipo de habitación
           </HotelButton>
@@ -305,11 +192,7 @@ const TipoHabitacion = () => {
       {/* MENSAJE DE ERROR */}
 
       {error && (
-        <HotelAlert
-          color="danger"
-          title="Error de conexión"
-          className="mb-4"
-        >
+        <HotelAlert color="danger" title="Error de conexión" className="mb-4">
           {error}
         </HotelAlert>
       )}
@@ -321,124 +204,69 @@ const TipoHabitacion = () => {
         subtitle="Listado de los tipos de habitación del hotel"
         className="mb-4"
       >
-
         <div className="mb-4">
-
           <HotelSearch
             value={busqueda}
             placeholder="Buscar tipo de habitación..."
             disabled={cargando || Boolean(error)}
-            onChange={(e) =>
-              setBusqueda(e.target.value)
-            }
+            onChange={(e) => setBusqueda(e.target.value)}
             onClear={() => setBusqueda('')}
           />
-
         </div>
 
         {/* INDICADOR DE CARGA */}
 
         {cargando ? (
+          <HotelLoader message="Cargando tipos de habitación..." />
+        ) : (
+          !error && (
+            <>
+              <p className="text-body-secondary mb-3">
+                Mostrando {tiposFiltrados.length} de {tipos.length} tipos de habitación.
+              </p>
 
-          <HotelLoader
-            message="Cargando tipos de habitación..."
-          />
-
-        ) : !error && (
-
-          <>
-
-            {/* CANTIDAD DE REGISTROS */}
-
-            <p className="text-body-secondary mb-3">
-              Mostrando {tiposFiltrados.length} de{' '}
-              {tipos.length} tipos de habitación.
-            </p>
-
-            {/* TABLA PRINCIPAL */}
-
-            <HotelTable
-              columns={columns}
-              data={tiposFiltrados}
-              rowKey="ID_Tipo_Habitacion"
-              emptyMessage={
-                busqueda.trim()
-                  ? 'No se encontraron tipos de habitación.'
-                  : 'No hay tipos de habitación registrados.'
-              }
-            />
-
-          </>
-
+              <HotelTable
+                columns={columns}
+                data={tiposFiltrados}
+                rowKey="ID_Tipo_Habitacion"
+                emptyMessage={
+                  busqueda.trim()
+                    ? 'No se encontraron tipos de habitación.'
+                    : 'No hay tipos de habitación registrados.'
+                }
+              />
+            </>
+          )
         )}
-
       </HotelCard>
 
-      {/* VENTANA DE COMODIDADES */}
+      {/* VENTANA DE COMODIDADES (solo existe mientras hay un tipo seleccionado) */}
 
-      <HotelModal
-        visible={tipoComodidades !== null}
-        onClose={cerrarComodidades}
-        title={`Comodidades de ${tipoComodidades?.Nombre_Tipo ?? ''}`}
-        subtitle="Comodidades asignadas al tipo de habitación"
-        size="lg"
-        centered
-        scrollable
-        footer={
-          <>
+      {tipoComodidades && (
+        <ComodidadesTipoModal tipo={tipoComodidades} onClose={() => setTipoComodidades(null)} />
+      )}
 
-            <HotelButton
-              color="primary"
-              variant="outline"
-              icon={cilPlus}
-              disabled
-            >
-              Asignar comodidad
-            </HotelButton>
+      {/* CONFIRMACION PARA ELIMINAR */}
 
-            <HotelButton
-              color="secondary"
-              onClick={cerrarComodidades}
-            >
-              Cerrar
-            </HotelButton>
-
-          </>
-        }
+      <HotelConfirm
+        visible={tipoEliminar !== null}
+        onClose={() => setTipoEliminar(null)}
+        onConfirm={eliminarTipo}
+        loading={eliminando}
+        title="Eliminar tipo de habitación"
+        message={`¿Seguro que deseas eliminar el tipo "${tipoEliminar?.Nombre_Tipo ?? ''}"?`}
+        confirmText="Eliminar"
+        cancelText="Cancelar"
+        color="danger"
+        icon={cilTrash}
+        confirmIcon={cilTrash}
       >
+        Esta acción no se puede deshacer.
+      </HotelConfirm>
 
-        {/* ERROR AL CONSULTAR COMODIDADES */}
+      {/* RESULTADO DEL DELETE */}
 
-        {errorComodidades && (
-          <HotelAlert
-            color="danger"
-            title="Error de conexión"
-          >
-            {errorComodidades}
-          </HotelAlert>
-        )}
-
-        {/* CARGA Y TABLA DE COMODIDADES */}
-
-        {cargandoComodidades ? (
-
-          <HotelLoader
-            message="Cargando comodidades..."
-          />
-
-        ) : !errorComodidades && (
-
-          <HotelTable
-            columns={columnsComodidades}
-            data={comodidades}
-            rowKey="ID_Tipo_Habitacion_Comodidad"
-            emptyMessage="Este tipo no tiene comodidades asignadas."
-          />
-
-        )}
-
-      </HotelModal>
-
+      <HotelResultModal resultado={resultado} onClose={() => setResultado(null)} />
     </>
   )
 }

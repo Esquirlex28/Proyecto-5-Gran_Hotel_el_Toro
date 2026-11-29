@@ -8,6 +8,12 @@ import {
   cilBed,
   cilTags,
   cilBuilding,
+  cilFlagAlt,
+  cilStar,
+  cilGlobeAlt,
+  cilPeople,
+  cilContact,
+  cilBriefcase,
   cilArrowRight,
   cilInfo,
 } from '@coreui/icons'
@@ -20,8 +26,95 @@ import {
   HotelAlert,
 } from '../../components/hotel'
 
+// MODULOS DEL SISTEMA (en el mismo orden y con los mismos iconos que el menu lateral)
+
+const modulosHotel = [
+  {
+    titulo: 'Habitaciones',
+    descripcion: 'Consulte, cree, modifique y administre las habitaciones del hotel.',
+    icono: cilBed,
+    ruta: '/panel/habitaciones',
+  },
+  {
+    titulo: 'Tipos de habitación',
+    descripcion: 'Categorías de habitaciones, capacidad, tarifa base y comodidades.',
+    icono: cilTags,
+    ruta: '/panel/tipohabitacion',
+  },
+  {
+    titulo: 'Pisos',
+    descripcion: 'Pisos del hotel, su capacidad de habitaciones y observaciones.',
+    icono: cilBuilding,
+    ruta: '/panel/pisos',
+  },
+  {
+    titulo: 'Estados de habitación',
+    descripcion: 'Estados en los que puede estar una habitación (disponible, ocupada...).',
+    icono: cilFlagAlt,
+    ruta: '/panel/estadoshabitacion',
+  },
+  {
+    titulo: 'Comodidades',
+    descripcion: 'Catálogo de comodidades que se asignan a los tipos de habitación.',
+    icono: cilStar,
+    ruta: '/panel/comodidades',
+  },
+]
+
+const modulosPersonas = [
+  {
+    titulo: 'Países',
+    descripcion: 'Países y nacionalidades que se asignan a los clientes.',
+    icono: cilGlobeAlt,
+    ruta: '/panel/paises',
+  },
+  {
+    titulo: 'Clientes',
+    descripcion: 'Huéspedes del hotel con su documento, contacto y país.',
+    icono: cilPeople,
+    ruta: '/panel/clientes',
+  },
+  {
+    titulo: 'Empleados',
+    descripcion: 'Personal del hotel, su cargo, salario y usuario de acceso.',
+    icono: cilContact,
+    ruta: '/panel/empleados',
+  },
+  {
+    titulo: 'Cargos',
+    descripcion: 'Puestos de trabajo de los empleados y su salario base.',
+    icono: cilBriefcase,
+    ruta: '/panel/cargos',
+  },
+]
+
 const Dashboard = () => {
   const navigate = useNavigate()
+
+  // TARJETA DE UN MODULO (se usa para todos los modulos de las listas de arriba)
+
+  const tarjetaModulo = (modulo) => (
+    <CCol key={modulo.ruta} md={6} lg={4}>
+      <HotelCard
+        title={modulo.titulo}
+        icon={<CIcon icon={modulo.icono} size="xl" />}
+        className="h-100"
+        hoverable
+        footer={
+          <HotelButton
+            color="primary"
+            icon={cilArrowRight}
+            className="w-100"
+            onClick={() => navigate(modulo.ruta)}
+          >
+            Gestionar
+          </HotelButton>
+        }
+      >
+        <p className="mb-0">{modulo.descripcion}</p>
+      </HotelCard>
+    </CCol>
+  )
 
   return (
     <>
@@ -42,9 +135,8 @@ const Dashboard = () => {
         className="mb-4"
       >
         <p className="mb-0">
-          Desde este panel podrá administrar las habitaciones,
-          los tipos de habitaciones y los pisos del hotel.
-          Seleccione uno de los módulos disponibles para comenzar.
+          Desde este panel podrá administrar las habitaciones y sus catálogos, los clientes, los
+          empleados y sus cargos. Seleccione uno de los módulos disponibles para comenzar.
         </p>
       </HotelCard>
 
@@ -53,7 +145,6 @@ const Dashboard = () => {
       <h2 className="h5 mb-3">Resumen general</h2>
 
       <CRow className="g-4 mb-4">
-
         <CCol sm={6} lg={4}>
           <HotelStatCard
             title="Habitaciones"
@@ -83,113 +174,25 @@ const Dashboard = () => {
             description="Total de pisos registrados"
           />
         </CCol>
-
       </CRow>
 
-      {/* ACCESOS DIRECTOS */}
+      {/* MODULOS DEL HOTEL */}
 
-      <h2 className="h5 mb-3">Módulos de administración</h2>
+      <h2 className="h5 mb-3">Gestión del hotel</h2>
 
-      <CRow className="g-4 mb-4">
+      <CRow className="g-4 mb-4">{modulosHotel.map(tarjetaModulo)}</CRow>
 
-        {/* MODULO DE HABITACIONES */}
+      {/* MODULOS DE PERSONAS */}
 
-        <CCol md={6} lg={4}>
-          <HotelCard
-            title="Habitaciones"
-            subtitle="Gestión de habitaciones"
-            icon={<CIcon icon={cilBed} size="xl" />}
-            className="h-100"
-            hoverable
-            footer={
-              <HotelButton
-                color="primary"
-                icon={cilArrowRight}
-                className="w-100"
-                onClick={() =>
-                  navigate('/panel/habitaciones')
-                }
-              >
-                Gestionar habitaciones
-              </HotelButton>
-            }
-          >
-            <p className="mb-0">
-              Consulte, cree, modifique y administre
-              las habitaciones del hotel.
-            </p>
-          </HotelCard>
-        </CCol>
+      <h2 className="h5 mb-3">Usuarios y cuentas</h2>
 
-        {/* MODULO DE TIPOS DE HABITACION */}
-
-        <CCol md={6} lg={4}>
-          <HotelCard
-            title="Tipos de habitación"
-            subtitle="Gestión de categorías"
-            icon={<CIcon icon={cilTags} size="xl" />}
-            className="h-100"
-            hoverable
-            footer={
-              <HotelButton
-                color="primary"
-                icon={cilArrowRight}
-                className="w-100"
-                onClick={() =>
-                  navigate('/panel/tipohabitacion')
-                }
-              >
-                Gestionar tipos
-              </HotelButton>
-            }
-          >
-            <p className="mb-0">
-              Administre las categorías de habitaciones,
-              sus capacidades máximas y tarifas base.
-            </p>
-          </HotelCard>
-        </CCol>
-
-        {/* MODULO DE PISOS */}
-
-        <CCol md={6} lg={4}>
-          <HotelCard
-            title="Pisos"
-            subtitle="Gestión de instalaciones"
-            icon={<CIcon icon={cilBuilding} size="xl" />}
-            className="h-100"
-            hoverable
-            footer={
-              <HotelButton
-                color="primary"
-                icon={cilArrowRight}
-                className="w-100"
-                onClick={() =>
-                  navigate('/panel/pisos')
-                }
-              >
-                Gestionar pisos
-              </HotelButton>
-            }
-          >
-            <p className="mb-0">
-              Administre los pisos del hotel, sus capacidades
-              de habitaciones y observaciones.
-            </p>
-          </HotelCard>
-        </CCol>
-
-      </CRow>
+      <CRow className="g-4 mb-4">{modulosPersonas.map(tarjetaModulo)}</CRow>
 
       {/* INFORMACION DEL SISTEMA */}
 
-      <HotelAlert
-        color="info"
-        title="Información del sistema"
-        icon={cilInfo}
-      >
-        Las estadísticas estarán disponibles cuando el panel
-        se conecte con los servicios correspondientes del sistema.
+      <HotelAlert color="info" title="Información del sistema" icon={cilInfo}>
+        Las estadísticas estarán disponibles cuando el panel se conecte con los servicios
+        correspondientes del sistema.
       </HotelAlert>
     </>
   )
