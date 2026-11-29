@@ -13,7 +13,6 @@ const registroEmpleado = async (req, res) => {
   }
 
   try {
-    // Verificamos que el empleado exista y esté activo antes de asignarle credenciales
     const [empleados] = await pool.query(
       'SELECT ID_Empleado, Estado FROM Empleados WHERE ID_Empleado = ?',
       [ID_Empleado]
@@ -121,7 +120,129 @@ const loginEmpleado = async (req, res) => {
   }
 };
 
+// 3. LISTAR TODOS LOS USUARIOS DE EMPLEADOS (GET /api/auth/empleados)
+const obtenerUsuariosEmpleados = async (req, res) => {
+  try {
+    const query = `
+      SELECT 
+        u.ID_Usuario_Empleado,
+        u.ID_Empleado,
+        u.Usuario,
+        u.Estado,
+        e.Primer_Nombre,
+        e.Primer_Apellido,
+        e.Correo,
+        c.Nombre_Cargo
+      FROM Usuarios_Empleado u
+      INNER JOIN Empleados e ON u.ID_Empleado = e.ID_Empleado
+      INNER JOIN Cargos_Empleado c ON e.ID_Cargo = c.ID_Cargo
+      ORDER BY u.ID_Usuario_Empleado DESC
+    `;
+
+    const [usuarios] = await pool.query(query);
+    res.json({ ok: true, datos: usuarios });
+  } catch (error) {
+    res.status(500).json({ ok: false, mensaje: 'Error al obtener usuarios de empleados', error: error.message });
+  }
+};
+
+// 4. OBTENER UN USUARIO DE EMPLEADO POR ID (GET /api/auth/empleados/:id)
+const obtenerUsuarioEmpleadoById = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const query = `
+      SELECT 
+        u.ID_Usuario_Empleado,
+        u.ID_Empleado,
+        u.Usuario,
+        u.Estado,
+        e.Primer_Nombre,
+        e.Primer_Apellido,
+        e.Correo,
+        c.Nombre_Cargo
+      FROM Usuarios_Empleado u
+      INNER JOIN Empleados e ON u.ID_Empleado = e.ID_Empleado
+      INNER JOIN Cargos_Empleado c ON e.ID_Cargo = c.ID_Cargo
+      WHERE u.ID_Usuario_Empleado = ?
+    `;
+
+    const [rows] = await pool.query(query, [id]);
+    if (rows.length === 0) {
+      return res.status(404).json({ ok: false, mensaje: 'Usuario de empleado no encontrado' });
+    }
+
+    res.json({ ok: true, datos: rows[0] });
+  } catch (error) {
+    res.status(500).json({ ok: false, mensaje: 'Error al obtener usuario de empleado', error: error.message });
+  }
+};
+
+// 5. ACTUALIZAR USUARIO DE EMPLEADO (PUT /api/auth/empleados/:id)
+const actualizarUsuarioEmpleado = async (req, res) => {
+  const { id } = req.params;
+  const { Usuario, Password, Estado } = req.body;
+
+  if (!Usuario) {
+    return res.status(400).json({ ok: false, mensaje: 'El campo Usuario es obligatorio' });
+  }
+
+  try {
+    const [rows] = await pool.query(
+      'SELECT ID_Usuario_Empleado, Estado FROM Usuarios_Empleado WHERE ID_Usuario_Empleado = ?',
+      [id]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({ ok: false, mensaje: 'Usuario de empleado no encontrado' });
+    }
+
+    const estadoFinal = Estado !== undefined ? Estado : rows[0].Estado;
+
+    if (Password && Password.trim() !== '') {
+      const salt = await bcrypt.genSalt(10);
+      const passwordHash = await bcrypt.hash(Password, salt);
+
+      await pool.query(
+        'UPDATE Usuarios_Empleado SET Usuario = ?, \`Contraseña_Hash\` = ?, Estado = ? WHERE ID_Usuario_Empleado = ?',
+        [Usuario.trim(), passwordHash, estadoFinal, id]
+      );
+    } else {
+      await pool.query(
+        'UPDATE Usuarios_Empleado SET Usuario = ?, Estado = ? WHERE ID_Usuario_Empleado = ?',
+        [Usuario.trim(), estadoFinal, id]
+      );
+    }
+
+    res.json({ ok: true, mensaje: 'Usuario de empleado actualizado correctamente' });
+  } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY') {
+      return res.status(400).json({ ok: false, mensaje: 'Ese nombre de Usuario ya está en uso' });
+    }
+    res.status(500).json({ ok: false, mensaje: 'Error al actualizar usuario de empleado', error: error.message });
+  }
+};
+
+// 6. ELIMINAR USUARIO DE EMPLEADO (DELETE /api/auth/empleados/:id)
+const eliminarUsuarioEmpleado = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const [resultado] = await pool.query('DELETE FROM Usuarios_Empleado WHERE ID_Usuario_Empleado = ?', [id]);
+
+    if (resultado.affectedRows === 0) {
+      return res.status(404).json({ ok: false, mensaje: 'Usuario de empleado no encontrado' });
+    }
+
+    res.json({ ok: true, mensaje: 'Usuario de empleado eliminado correctamente' });
+  } catch (error) {
+    res.status(500).json({ ok: false, mensaje: 'Error al eliminar usuario de empleado', error: error.message });
+  }
+};
+
 module.exports = {
   registroEmpleado,
-  loginEmpleado
+  loginEmpleado,
+  obtenerUsuariosEmpleados,
+  obtenerUsuarioEmpleadoById,
+  actualizarUsuarioEmpleado,
+  eliminarUsuarioEmpleado
 };

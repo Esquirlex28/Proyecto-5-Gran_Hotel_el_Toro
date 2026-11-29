@@ -19,7 +19,6 @@ const registroCliente = async (req, res) => {
     Password
   } = req.body;
 
-  // Verificamos tanto los datos obligatorios de Huespedes como las credenciales de Usuarios_Huesped
   if (
     !ID_Pais || !Primer_Nombre || !Primer_Apellido || !Telefono ||
     !Correo || !FechaNacimiento || Sexo === undefined || !Usuario || !Password
@@ -30,7 +29,6 @@ const registroCliente = async (req, res) => {
     });
   }
 
-  // Validación de CK_Huesped_Valido: debe tener DNI o Pasaporte
   const dniLimpio = DNI && DNI.trim() !== '' ? DNI.trim() : null;
   const pasaporteLimpio = Pasaporte && Pasaporte.trim() !== '' ? Pasaporte.trim() : null;
 
@@ -46,7 +44,6 @@ const registroCliente = async (req, res) => {
   try {
     await connection.beginTransaction();
 
-    // Paso 1: Guardar los datos personales en Huespedes
     const insertHuesped = `
       INSERT INTO Huespedes (
         ID_Pais, DNI, Pasaporte, Primer_Nombre, Segundo_Nombre,
@@ -71,7 +68,6 @@ const registroCliente = async (req, res) => {
 
     const idHuesped = resHuesped.insertId;
 
-    // Paso 2: Encriptar contraseña y crear registro en Usuarios_Huesped
     const salt = await bcrypt.genSalt(10);
     const passwordHash = await bcrypt.hash(Password, salt);
 
@@ -179,7 +175,126 @@ const loginCliente = async (req, res) => {
   }
 };
 
+// 3. LISTAR TODOS LOS USUARIOS DE CLIENTES (GET /api/auth/clientes)
+const obtenerUsuariosClientes = async (req, res) => {
+  try {
+    const query = `
+      SELECT 
+        u.ID_Usuario_Huesped,
+        u.ID_Huesped,
+        u.Usuario,
+        u.Estado,
+        h.Primer_Nombre,
+        h.Primer_Apellido,
+        h.Correo
+      FROM Usuarios_Huesped u
+      INNER JOIN Huespedes h ON u.ID_Huesped = h.ID_Huesped
+      ORDER BY u.ID_Usuario_Huesped DESC
+    `;
+
+    const [usuarios] = await pool.query(query);
+    res.json({ ok: true, datos: usuarios });
+  } catch (error) {
+    res.status(500).json({ ok: false, mensaje: 'Error al obtener usuarios de clientes', error: error.message });
+  }
+};
+
+// 4. OBTENER UN USUARIO DE CLIENTE POR ID (GET /api/auth/clientes/:id)
+const obtenerUsuarioClienteById = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const query = `
+      SELECT 
+        u.ID_Usuario_Huesped,
+        u.ID_Huesped,
+        u.Usuario,
+        u.Estado,
+        h.Primer_Nombre,
+        h.Primer_Apellido,
+        h.Correo
+      FROM Usuarios_Huesped u
+      INNER JOIN Huespedes h ON u.ID_Huesped = h.ID_Huesped
+      WHERE u.ID_Usuario_Huesped = ?
+    `;
+
+    const [rows] = await pool.query(query, [id]);
+    if (rows.length === 0) {
+      return res.status(404).json({ ok: false, mensaje: 'Usuario de cliente no encontrado' });
+    }
+
+    res.json({ ok: true, datos: rows[0] });
+  } catch (error) {
+    res.status(500).json({ ok: false, mensaje: 'Error al obtener el usuario de cliente', error: error.message });
+  }
+};
+
+// 5. ACTUALIZAR USUARIO DE CLIENTE (PUT /api/auth/clientes/:id)
+const actualizarUsuarioCliente = async (req, res) => {
+  const { id } = req.params;
+  const { Usuario, Password, Estado } = req.body;
+
+  if (!Usuario) {
+    return res.status(400).json({ ok: false, mensaje: 'El campo Usuario es obligatorio' });
+  }
+
+  try {
+    const [rows] = await pool.query(
+      'SELECT ID_Usuario_Huesped, Estado FROM Usuarios_Huesped WHERE ID_Usuario_Huesped = ?',
+      [id]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({ ok: false, mensaje: 'Usuario de cliente no encontrado' });
+    }
+
+    const estadoFinal = Estado !== undefined ? Estado : rows[0].Estado;
+
+    // Si el usuario envía una nueva contraseña, la encriptamos y actualizamos; si no, conservamos la actual
+    if (Password && Password.trim() !== '') {
+      const salt = await bcrypt.genSalt(10);
+      const passwordHash = await bcrypt.hash(Password, salt);
+
+      await pool.query(
+        'UPDATE Usuarios_Huesped SET Usuario = ?, \`Contraseña_Hash\` = ?, Estado = ? WHERE ID_Usuario_Huesped = ?',
+        [Usuario.trim(), passwordHash, estadoFinal, id]
+      );
+    } else {
+      await pool.query(
+        'UPDATE Usuarios_Huesped SET Usuario = ?, Estado = ? WHERE ID_Usuario_Huesped = ?',
+        [Usuario.trim(), estadoFinal, id]
+      );
+    }
+
+    res.json({ ok: true, mensaje: 'Usuario de cliente actualizado correctamente' });
+  } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY') {
+      return res.status(400).json({ ok: false, mensaje: 'Ese nombre de Usuario ya está en uso' });
+    }
+    res.status(500).json({ ok: false, mensaje: 'Error al actualizar usuario de cliente', error: error.message });
+  }
+};
+
+// 6. ELIMINAR USUARIO DE CLIENTE (DELETE /api/auth/clientes/:id)
+const eliminarUsuarioCliente = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const [resultado] = await pool.query('DELETE FROM Usuarios_Huesped WHERE ID_Usuario_Huesped = ?', [id]);
+
+    if (resultado.affectedRows === 0) {
+      return res.status(404).json({ ok: false, mensaje: 'Usuario de cliente no encontrado' });
+    }
+
+    res.json({ ok: true, mensaje: 'Usuario de cliente eliminado correctamente' });
+  } catch (error) {
+    res.status(500).json({ ok: false, mensaje: 'Error al eliminar usuario de cliente', error: error.message });
+  }
+};
+
 module.exports = {
   registroCliente,
-  loginCliente
+  loginCliente,
+  obtenerUsuariosClientes,
+  obtenerUsuarioClienteById,
+  actualizarUsuarioCliente,
+  eliminarUsuarioCliente
 };
