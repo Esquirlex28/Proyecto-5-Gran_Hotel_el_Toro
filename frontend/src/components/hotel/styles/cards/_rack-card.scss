@@ -1,0 +1,71 @@
+// ==========================================
+// COMPONENTE: HOTEL RACK CARD
+// ==========================================
+
+.hotel-rack-card {
+  height: 100%;
+  border: 2px solid var(--cui-secondary);
+
+  // Color del borde segun el estado de la habitacion
+  @each $color in (primary, secondary, success, danger, warning, info) {
+    &.hotel-rack-#{$color} {
+      border-color: var(--cui-#{$color});
+    }
+  }
+
+  &.hotel-rack-clickable {
+    cursor: pointer;
+  }
+
+  // Menos relleno que una card normal para que quepan varias por fila
+  .hotel-rack-body {
+    padding: 12px;
+  }
+
+  .hotel-rack-title {
+    font-size: 1.4rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--cui-body-color);
+    margin-bottom: 4px;
+
+    font-variant-numeric: tabular-nums;
+  }
+
+  // Mismo estilo que .hotel-room-type, en una sola linea
+  .hotel-rack-type {
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--cui-secondary-color);
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hotel-rack-badge {
+    display: block;
+    width: 100%;
+    text-align: center;
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hotel-rack-details {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--cui-border-color);
+
+    font-size: 0.75rem;
+    color: var(--cui-secondary-color);
+  }
+}

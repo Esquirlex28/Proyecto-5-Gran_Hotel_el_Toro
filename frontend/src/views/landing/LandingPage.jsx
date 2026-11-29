@@ -17,11 +17,9 @@ import './landing.scss'
 const LandingPage = () => {
   return (
     <div className="hotel-landing">
-
       <LandingHeader />
 
       <main>
-
         <LandingHero />
 
         <LandingBooking />
@@ -35,11 +33,9 @@ const LandingPage = () => {
         <LandingGallery />
 
         <LandingContact />
-
       </main>
 
       <LandingFooter />
-
     </div>
   )
 }

@@ -21,7 +21,7 @@ const _nav = [
     to: '/panel/dashboard',
     icon: <CIcon icon={cilSpeedometer} customClassName="nav-icon" />,
   },
-  { component: CNavTitle, name: 'Gestión' },
+  { component: CNavTitle, name: 'Habitaciones y Tarifas' },
   {
     component: CNavItem,
     name: 'Habitaciones',
@@ -51,6 +51,13 @@ const _nav = [
     name: 'Comodidades',
     to: '/panel/comodidades',
     icon: <CIcon icon={cilStar} customClassName="nav-icon" />,
+  },
+  { component: CNavTitle, name: 'Rack Habitaciones y Reservas' },
+  {
+    component: CNavItem,
+    name: 'Rack de Habitaciones',
+    to: '/panel/rackhabitaciones',
+    icon: <CIcon icon={cilBed} customClassName="nav-icon" />,
   },
   { component: CNavTitle, name: 'Usuarios y Cuentas' },
   {

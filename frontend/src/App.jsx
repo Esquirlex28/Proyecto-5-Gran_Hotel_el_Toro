@@ -30,7 +30,6 @@ const LandingPage = React.lazy(() => import('./views/landing/LandingPage'))
 // Pages
 const Login = React.lazy(() => import('./views/authentication/login/Login'))
 const Register = React.lazy(() => import('./views/authentication/register/Register'))
-const CheckEmail = React.lazy(() => import('./views/authentication/check-email/CheckEmail'))
 const ResetPassword = React.lazy(
   () => import('./views/authentication/reset-password/ResetPassword'),
 )
@@ -95,18 +94,12 @@ const App = () => {
         <Routes>
           <Route path="/" name="Landing Page" element={<LandingPage />} />
           <Route exact path="/panel" name="Login Page" element={<Login />} />
-          <Route exact path="/authentication/login" name="Login Page" element={<Login />} />
+          <Route exact path="/login" name="Login Page" element={<Login />} />
           <Route
             exact
             path="/authentication/register"
             name="Register Page"
             element={<Register />}
-          />
-          <Route
-            exact
-            path="/authentication/check-email"
-            name="Check Email Page"
-            element={<CheckEmail />}
           />
           <Route
             exact

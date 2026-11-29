@@ -14,19 +14,16 @@ import {
 
 import CIcon from '@coreui/icons-react'
 
-import {
-  cilCalendar,
-  cilSearch,
-} from '@coreui/icons'
+import { cilCalendar, cilSearch } from '@coreui/icons'
 
 const LandingBooking = () => {
   const navigate = useNavigate()
 
   const hoy = new Date()
 
-  const fechaMinima = new Date(
-    hoy.getTime() - hoy.getTimezoneOffset() * 60000,
-  ).toISOString().split('T')[0]
+  const fechaMinima = new Date(hoy.getTime() - hoy.getTimezoneOffset() * 60000)
+    .toISOString()
+    .split('T')[0]
 
   const [reserva, setReserva] = useState({
     entrada: '',
@@ -67,44 +64,28 @@ const LandingBooking = () => {
       return
     }
 
-    sessionStorage.setItem(
-      'hotelReservaPreliminar',
-      JSON.stringify(reserva),
-    )
+    sessionStorage.setItem('hotelReservaPreliminar', JSON.stringify(reserva))
 
     navigate('/authentication/login')
   }
 
   return (
-    <section
-      id="reservaciones"
-      className="landing-booking"
-    >
+    <section id="reservaciones" className="landing-booking">
       <CContainer>
-
         <div className="landing-booking-card">
-
           <div className="landing-booking-heading">
-
             <CIcon icon={cilCalendar} size="xl" />
 
             <div>
               <h2>Planifica tu estancia</h2>
               <p>Selecciona las fechas de tu próxima visita.</p>
             </div>
-
           </div>
 
-          {error && (
-            <CAlert color="danger">
-              {error}
-            </CAlert>
-          )}
+          {error && <CAlert color="danger">{error}</CAlert>}
 
           <CForm onSubmit={handleSubmit}>
-
             <CRow className="g-3 align-items-end">
-
               {/* FECHA DE ENTRADA */}
 
               <CCol xs={12} md={6} xl={2}>
@@ -187,26 +168,14 @@ const LandingBooking = () => {
               {/* BOTON CONSULTAR */}
 
               <CCol xs={12} xl={2}>
-                <CButton
-                  type="submit"
-                  color="primary"
-                  className="landing-booking-button w-100"
-                >
-                  <CIcon
-                    icon={cilSearch}
-                    className="me-2"
-                  />
-
+                <CButton type="submit" color="primary" className="landing-booking-button w-100">
+                  <CIcon icon={cilSearch} className="me-2" />
                   Consultar
                 </CButton>
               </CCol>
-
             </CRow>
-
           </CForm>
-
         </div>
-
       </CContainer>
     </section>
   )
