@@ -248,8 +248,10 @@ CREATE TABLE Acompañantes (
     Segundo_Apellido VARCHAR(100),
     FechaNacimiento DATE NOT NULL,
     Sexo INT NOT NULL,
+    CONSTRAINT FK_Acompañante_Estancia FOREIGN KEY (ID_Estancia) REFERENCES Estancias(ID_Estancia),
+    CONSTRAINT CK_Sexo_Valido CHECK (Sexo IN (1, 2)), -- 1: Masculino, 2: Femenino
+    CONSTRAINT CK_Ano_Valido CHECK (YEAR(FechaNacimiento) >= 1900 AND YEAR(FechaNacimiento) <= YEAR(CURDATE()))
     CONSTRAINT FK_Acompañante_Estancia FOREIGN KEY (ID_Estancia) REFERENCES Estancias(ID_Estancia) ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT CK_Acompañante_Sexo CHECK (Sexo IN (1, 2))
 )ENGINE=InnoDB;
 
 CREATE TABLE Consumos_Huesped (

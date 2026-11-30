@@ -1,6 +1,12 @@
 const express = require('express');
 const router = express.Router();
-const { obtenerEmpleados, crearEmpleado,obtenerEmpleadoById, actualizarEmpleado, eliminarEmpleado } = require('../controllers/empleados.controller');
+const { 
+    obtenerEmpleados, 
+    crearEmpleado,
+    obtenerEmpleadoById, 
+    actualizarEmpleado, 
+    eliminarEmpleado 
+} = require('../controllers/empleados.controller');
 
 router.get('/', obtenerEmpleados);
 router.post('/', crearEmpleado);
