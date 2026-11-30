@@ -1,0 +1,288 @@
+// Colores del hotel
+$hotel-navy: #102a43;
+$hotel-gold: #c6a15b;
+$hotel-cream: #faf7f0;
+
+// Galería de habitaciones
+.room-gallery-main {
+  width: 100%;
+  height: 400px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+.room-gallery-thumbnails {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+  overflow-x: auto;
+}
+
+.room-gallery-thumbnail {
+  flex: 0 0 100px;
+  padding: 3px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+
+  img {
+    width: 100%;
+    height: 65px;
+    object-fit: cover;
+    border-radius: 5px;
+  }
+
+  &:hover,
+  &.active {
+    border-color: $hotel-gold;
+  }
+}
+
+.room-gallery-empty {
+  padding: 60px 20px;
+  text-align: center;
+  background: var(--cui-tertiary-bg);
+  border-radius: 12px;
+}
+
+// Información de la habitación
+.room-info {
+  padding: 20px 0;
+}
+
+.room-info-label {
+  color: #87652e;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 2px;
+}
+
+.room-info-title {
+  color: $hotel-navy;
+  font-size: 28px;
+  font-weight: 700;
+  margin: 10px 0;
+}
+
+.room-info-features {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+
+  span {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 14px;
+  }
+
+  svg {
+    color: $hotel-gold;
+  }
+}
+
+.room-info-availability {
+  color: var(--cui-success-text-emphasis);
+  font-size: 14px;
+  margin-top: 15px;
+}
+
+.room-info-description {
+  color: var(--cui-secondary-color);
+  line-height: 1.7;
+  margin-top: 15px;
+}
+
+// Comodidades
+.room-amenities {
+  padding: 20px 0;
+  border-top: 1px solid var(--cui-border-color);
+}
+
+.room-amenities-title {
+  font-size: 19px;
+  font-weight: 600;
+  margin-bottom: 20px;
+}
+
+.room-amenity-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+
+  svg {
+    color: $hotel-gold;
+    flex-shrink: 0;
+  }
+}
+
+// Formulario de reservación
+.room-booking {
+  padding: 20px;
+  background: var(--cui-body-bg);
+  border: 1px solid var(--cui-border-color);
+  border-radius: 12px;
+
+  label {
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  input,
+  select {
+    border-radius: 7px;
+
+    &:focus {
+      border-color: $hotel-gold;
+      box-shadow: 0 0 0 3px rgba(198, 161, 91, 0.15);
+    }
+  }
+}
+
+.room-booking-nights {
+  margin-top: 16px;
+  padding: 10px;
+  text-align: center;
+  border-radius: 6px;
+  color: #87652e;
+  background: rgba(198, 161, 91, 0.12);
+}
+
+// Resumen de precios
+.room-price-summary {
+  padding: 22px;
+  background: var(--cui-body-bg);
+  border: 1px solid var(--cui-border-color);
+  border-radius: 12px;
+
+  h3 {
+    font-size: 17px;
+    font-weight: 600;
+    margin-bottom: 16px;
+  }
+}
+
+.room-price-heading {
+  h2 {
+    color: $hotel-navy;
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 3px;
+  }
+
+  span {
+    color: var(--cui-secondary-color);
+    font-size: 13px;
+  }
+}
+
+.room-price-stay {
+  color: var(--cui-secondary-color);
+  font-size: 14px;
+  margin-top: 12px;
+}
+
+.room-price-row,
+.room-price-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+
+  span:last-child,
+  strong:last-child {
+    white-space: nowrap;
+  }
+}
+
+.room-price-row {
+  font-size: 14px;
+}
+
+.room-price-discount {
+  color: var(--cui-success-text-emphasis);
+}
+
+.room-price-total {
+  color: $hotel-navy;
+  font-size: 19px;
+}
+
+.room-price-note {
+  color: var(--cui-secondary-color);
+  font-size: 12px;
+  text-align: center;
+  margin: 14px 0 0;
+}
+
+// Botones
+.room-search-button,
+.room-cart-button {
+  background: $hotel-gold;
+  border-color: $hotel-gold;
+  color: #081c2c;
+  font-weight: 600;
+  padding: 10px;
+  border-radius: 7px;
+
+  &:hover {
+    background: #b38d47;
+    border-color: #b38d47;
+    color: #081c2c;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
+// Modo oscuro
+[data-coreui-theme='dark'] {
+  .room-info-title,
+  .room-price-heading h2,
+  .room-price-total {
+    color: $hotel-gold;
+  }
+
+  .room-info-label,
+  .room-booking-nights {
+    color: #e5c78e;
+  }
+
+  .room-booking,
+  .room-price-summary {
+    background: #172e46;
+    border-color: #30465d;
+  }
+}
+
+// Adaptación a celulares
+@media (max-width: 576px) {
+  .room-gallery-main {
+    height: 250px;
+  }
+
+  .room-gallery-thumbnail {
+    flex-basis: 80px;
+
+    img {
+      height: 55px;
+    }
+  }
+
+  .room-info-title {
+    font-size: 23px;
+  }
+
+  .room-booking,
+  .room-price-summary {
+    padding: 15px;
+  }
+
+  .room-price-total {
+    font-size: 17px;
+  }
+}

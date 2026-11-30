@@ -1,0 +1,36 @@
+.hotel-switch-group {
+  .form-check {
+    margin-bottom: 0;
+  }
+
+  .form-check-input {
+    cursor: pointer;
+
+    &:checked {
+      background-color: var(--cui-success);
+      border-color: var(--cui-success);
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+    }
+  }
+
+  .form-check-label {
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .hotel-switch-active {
+    color: var(--cui-success);
+  }
+
+  .hotel-switch-inactive {
+    color: var(--cui-secondary-color);
+  }
+
+  .hotel-switch-help {
+    color: var(--cui-secondary-color);
+    font-size: 0.85rem;
+  }
+}

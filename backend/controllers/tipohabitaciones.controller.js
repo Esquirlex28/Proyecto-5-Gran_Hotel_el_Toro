@@ -1,46 +1,138 @@
-const pool = require('../config/db');
+const pool = require("../config/db");
+const manejoErroresDB = require("../utils/manejoErroresDB.js");
 
 const obtenerTiposHabitacion = async (req, res) => {
-    try {
-        const [filas] = await pool.query('SELECT * FROM Tipos_Habitacion');
-        res.status(200).json(filas);
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ error: 'Error al consultar los tipos de habitaciones' });
-    }
+  try {
+    const [filas] = await pool.query("SELECT * FROM Tipos_Habitacion");
+    res.json({ ok: true, datos: filas });
+  } catch (error) {
+    manejoErroresDB(res, error);
+  }
 };
 
+const obtenerTipoHabitacionPorId = async (req, res) => {
+  try {
+    const [filas] = await pool.query(
+      "SELECT * FROM Tipos_Habitacion WHERE ID_Tipo_Habitacion = ?",
+      [req.params.id],
+    );
+    if (filas.length === 0) {
+      return res
+        .status(404)
+        .json({ ok: false, mensaje: "Tipo de habitacion no encontrado" });
+    }
+    res.json({ ok: true, datos: filas[0] });
+  } catch (error) {
+    manejoErroresDB(res, error);
+  }
+};
 
 const crearTipoHabitacion = async (req, res) => {
-    try {
-        const { Nombre_Tipo, Capacidad_Maxima, Tarifa_Base } = req.body;
-        if (!Nombre_Tipo || !Capacidad_Maxima || !Tarifa_Base) {
-            return res.status(400).json({ error: 'Todos los campos son obligatorios' });
-        }
-
-        if (Capacidad_Maxima <= 0 || Tarifa_Base <= 0) {
-            return res.status(400).json({ error: 'La capacidad máxima y la tarifa base deben ser mayores a 0' });
-        }
-
-        const [resultado] = await pool.query(
-            'INSERT INTO Tipos_Habitacion(Nombre_Tipo, Capacidad_Maxima, Tarifa_Base) VALUES (?, ?, ?)',
-            [Nombre_Tipo, Capacidad_Maxima, Tarifa_Base]
-        );
-        res.status(201).json({
-            id: resultado.insertId,
-            Nombre_Tipo,
-            Capacidad_Maxima,
-            Tarifa_Base
-        });
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ error: 'Error al crear el tipo de habitacion' });
+  try {
+    const { Nombre_Tipo, Capacidad_Maxima, Tarifa_Base } = req.body;
+    if (
+      !Nombre_Tipo?.trim() ||
+      Capacidad_Maxima === undefined ||
+      Tarifa_Base === undefined
+    ) {
+      return res
+        .status(400)
+        .json({ ok: false, mensaje: "Todos los campos son obligatorios" });
     }
+
+    if (!(Capacidad_Maxima > 0)) {
+      return res
+        .status(400)
+        .json({ ok: false, mensaje: "La capacidad maxima debe ser mayor a 0" });
+    }
+
+    if (!(Tarifa_Base > 0)) {
+      return res
+        .status(400)
+        .json({ ok: false, mensaje: "La tarifa base debe ser mayor a 0" });
+    }
+
+    const [resultado] = await pool.query(
+      "INSERT INTO Tipos_Habitacion(Nombre_Tipo, Capacidad_Maxima, Tarifa_Base) VALUES (?, ?, ?)",
+      [Nombre_Tipo.trim(), Capacidad_Maxima, Tarifa_Base],
+    );
+    res.status(201).json({
+      ok: true,
+      mensaje: "Tipo de habitacion registrado correctamente",
+      id: resultado.insertId,
+    });
+  } catch (error) {
+    manejoErroresDB(res, error);
+  }
 };
 
+const editarTipoHabitacion = async (req, res) => {
+  try {
+    const { Nombre_Tipo, Capacidad_Maxima, Tarifa_Base } = req.body;
+    if (
+      !Nombre_Tipo?.trim() ||
+      Capacidad_Maxima === undefined ||
+      Tarifa_Base === undefined
+    ) {
+      return res
+        .status(400)
+        .json({ ok: false, mensaje: "Todos los campos son obligatorios" });
+    }
 
+    if (!(Capacidad_Maxima > 0)) {
+      return res
+        .status(400)
+        .json({ ok: false, mensaje: "La capacidad maxima debe ser mayor a 0" });
+    }
+
+    if (!(Tarifa_Base > 0)) {
+      return res
+        .status(400)
+        .json({ ok: false, mensaje: "La tarifa base debe ser mayor a 0" });
+    }
+
+    const [resultado] = await pool.query(
+      "UPDATE Tipos_Habitacion SET Nombre_Tipo = ?, Capacidad_Maxima = ?, Tarifa_Base = ? WHERE ID_Tipo_Habitacion = ?",
+      [Nombre_Tipo.trim(), Capacidad_Maxima, Tarifa_Base, req.params.id],
+    );
+    if (resultado.affectedRows === 0) {
+      return res
+        .status(404)
+        .json({ ok: false, mensaje: "Tipo de habitacion no encontrado" });
+    }
+    res.json({
+      ok: true,
+      mensaje: "Tipo de habitacion actualizado correctamente",
+    });
+  } catch (error) {
+    manejoErroresDB(res, error);
+  }
+};
+
+const eliminarTipoHabitacion = async (req, res) => {
+  try {
+    const [resultado] = await pool.query(
+      "DELETE FROM Tipos_Habitacion WHERE ID_Tipo_Habitacion = ?",
+      [req.params.id],
+    );
+    if (resultado.affectedRows === 0) {
+      return res
+        .status(404)
+        .json({ ok: false, mensaje: "Tipo de habitacion no encontrado" });
+    }
+    res.json({
+      ok: true,
+      mensaje: "Tipo de habitacion eliminado correctamente",
+    });
+  } catch (error) {
+    manejoErroresDB(res, error);
+  }
+};
 
 module.exports = {
-    obtenerTiposHabitacion,
-    crearTipoHabitacion
+  obtenerTiposHabitacion,
+  obtenerTipoHabitacionPorId,
+  crearTipoHabitacion,
+  editarTipoHabitacion,
+  eliminarTipoHabitacion,
 };

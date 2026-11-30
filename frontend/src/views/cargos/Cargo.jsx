@@ -1,150 +1,246 @@
 import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import {
-  CContainer,
-  CButton,
-  CTable,
-  CTableHead,
-  CTableBody,
-  CTableRow,
-  CTableHeaderCell,
-  CTableDataCell,
-  CModal,
-  CModalHeader,
-  CModalTitle,
-  CModalBody,
-  CModalFooter,
-  CAlert,
-} from '@coreui/react'
+
 import CIcon from '@coreui/icons-react'
-import * as icon from '@coreui/icons'
-import { getCargos } from '../../service/api'
+import { cilPlus, cilBriefcase, cilPencil, cilTrash } from '@coreui/icons'
 
-const CargoHabitacion = () => {
+import {
+  HotelPageHeader,
+  HotelButton,
+  HotelCard,
+  HotelTable,
+  HotelSearch,
+  HotelConfirm,
+  HotelResultModal,
+  HotelAlert,
+  HotelLoader,
+} from '../../components/hotel'
+
+import { getCargos, deleteCargo } from '../../service/api'
+
+const Cargo = () => {
   const navigate = useNavigate()
+
   const [cargos, setCargos] = useState([])
-  const [cargoEliminar, setcargoEliminar] = useState(null)
-  const [mensaje, setMensaje] = useState(false)
+  const [busqueda, setBusqueda] = useState('')
+  const [cargando, setCargando] = useState(true)
+  const [error, setError] = useState('')
 
-  useEffect(()=>{
+  // ELIMINAR: cargo seleccionado (null = confirmacion cerrada)
+  const [cargoEliminar, setCargoEliminar] = useState(null)
+  const [eliminando, setEliminando] = useState(false)
 
+  // RESULTADO DEL DELETE: null = sin mostrar, { ok, mensaje } = mostrar modal
+  const [resultado, setResultado] = useState(null)
+
+  // OBTENER CARGOS DESDE EL BACKEND
+
+  const cargarCargos = () => {
     getCargos()
-    .then(res=>{
-      if(res.ok) {
+      .then((res) => {
+        if (!res.ok) {
+          setError(res.mensaje)
+          return
+        }
         setCargos(res.datos)
-      }
-      return
-    })
-
-  },[])
-
-  const deletecargo = () => {
-    console.log('Mandando peticion de eliminacion', cargoEliminar)
-    // Comando para eliminar el cargo
-    setMensaje(true)
-    setTimeout(() => setMensaje(false), 2000)
+      })
+      .catch(() => setError('No fue posible conectar con el servidor.'))
+      .finally(() => setCargando(false))
   }
+
+  useEffect(() => {
+    cargarCargos()
+  }, [])
+
+  // ELIMINAR CARGO
+
+  const eliminarCargo = () => {
+    setEliminando(true)
+
+    deleteCargo(cargoEliminar.ID_Cargo)
+      // El backend responde { ok, mensaje } tanto si sale bien como si falla
+      .then((res) => {
+        setResultado({
+          ok: Boolean(res.ok),
+          mensaje: res.mensaje || (res.ok ? 'Cargo eliminado.' : 'No fue posible eliminar.'),
+        })
+
+        // Si se elimino, se vuelve a pedir la lista para que ya no aparezca
+        if (res.ok) {
+          cargarCargos()
+        }
+      })
+      .catch(() => setResultado({ ok: false, mensaje: 'No fue posible conectar con el servidor.' }))
+      .finally(() => {
+        setEliminando(false)
+        setCargoEliminar(null)
+      })
+  }
+
+  // BUSCADOR DE CARGOS
+
+  const cargosFiltrados = cargos.filter((c) =>
+    [c.Nombre_Cargo, c.Descripcion, c.Salario_Base]
+      .map((valor) => String(valor ?? ''))
+      .join(' ')
+      .toLowerCase()
+      .includes(busqueda.trim().toLowerCase()),
+  )
+
+  // COLUMNAS DE LA TABLA
+
+  const columns = [
+    {
+      key: 'ID_Cargo',
+      label: '#',
+    },
+    {
+      key: 'Nombre_Cargo',
+      label: 'Nombre',
+      render: (c) => (
+        <>
+          <CIcon icon={cilBriefcase} className="me-2 text-body-secondary" />
+          <strong>{c.Nombre_Cargo}</strong>
+        </>
+      ),
+    },
+    {
+      key: 'Descripcion',
+      label: 'Descripción',
+      render: (c) => <span className="text-body-secondary">{c.Descripcion}</span>,
+    },
+    {
+      key: 'Salario_Base',
+      label: 'Salario base',
+      render: (c) => (
+        <>
+          <span className="me-1 text-body-secondary">L</span>
+          {Number(c.Salario_Base).toFixed(2)}
+        </>
+      ),
+    },
+    {
+      key: 'acciones',
+      label: 'Acciones',
+      className: 'text-center',
+      render: (c) => (
+        <div className="d-flex flex-wrap justify-content-center gap-2">
+          <HotelButton
+            color="primary"
+            size="sm"
+            variant="outline"
+            icon={cilPencil}
+            onClick={() => navigate(`/panel/cargos/${c.ID_Cargo}/editar`)}
+          >
+            Modificar
+          </HotelButton>
+
+          <HotelButton
+            color="danger"
+            size="sm"
+            variant="outline"
+            icon={cilTrash}
+            onClick={() => setCargoEliminar(c)}
+          >
+            Eliminar
+          </HotelButton>
+        </div>
+      ),
+    },
+  ]
 
   return (
     <>
-      {mensaje && (
-        <CAlert color="danger" className="text-center shadow-sm">
-          ¡Cargo de habitacion eliminado con exito!
-        </CAlert>
-      )}
-      <h1>CRUD de los Cargos de Empleados</h1>
-      <CContainer className="mb-4">
-        <div className="d-flex justify-content-between align-items-center gap-3">
-          <p className="mb-0 flex-grow-1">
-            Aquí encontrarás todos los cargos de los Empleados existentes para poder gestionarlos
-          </p>
-          <CButton
+      {/* ENCABEZADO PRINCIPAL */}
+
+      <HotelPageHeader
+        title="CRUD de los cargos de empleados"
+        description="Aquí encontrarás todos los cargos de los empleados para poder gestionarlos."
+        icon={cilBriefcase}
+        actions={
+          <HotelButton
             color="primary"
             variant="outline"
-            className="flex-shrink-0"
+            icon={cilPlus}
             onClick={() => navigate('/panel/cargos/form')}
           >
-            <CIcon icon={icon.cilPlus} /> Crear Cargo de Empleado
-          </CButton>
-        </div>
-      </CContainer>
-      <hr />
-      <div className="bg-body rounded-3 shadow-sm p-3 mb-4">
-        <CTable hover responsive align="middle" className="mb-0">
-          <CTableHead>
-            <CTableRow>
-              <CTableHeaderCell>#</CTableHeaderCell>
-              <CTableHeaderCell>Nombre Cargo</CTableHeaderCell>
-              <CTableHeaderCell>Descripcion</CTableHeaderCell>
-              <CTableHeaderCell>Salario</CTableHeaderCell>
-              <CTableHeaderCell className="text-center">Acciones</CTableHeaderCell>
-            </CTableRow>
-          </CTableHead>
-          <CTableBody>
-            {cargos.map((c) => (
-              <CTableRow key={c.ID_Cargo}>
-                <CTableDataCell>{c.ID_Cargo}</CTableDataCell>
-                <CTableDataCell>
-                  <CIcon icon={icon.cilTags} className="me-2" />
-                  <strong>{c.Nombre_Cargo}</strong>
-                </CTableDataCell>
-                <CTableDataCell>
-                  {c.Descripcion}
-                </CTableDataCell>
-                <CTableDataCell>
-                  <CIcon icon={icon.cilDollar} className="me-2" />
-                  L {Number(c.Salario_Base).toFixed(2)}
-                </CTableDataCell>
-                <CTableDataCell className="text-center">
-                  <CButton
-                    color="primary"
-                    size="sm"
-                    variant="outline"
-                    className="me-2"
-                    disabled
-                    onClick={() => navigate(`/panel/cargos/${c.ID_Cargo}/editar`)}
-                  >
-                    <CIcon icon={icon.cilReload} /> Modificar
-                  </CButton>
-                  <CButton
-                    color="danger"
-                    size="sm"
-                    variant="outline"
-                    disabled
-                    onClick={() => setcargoEliminar(c)}
-                  >
-                    <CIcon icon={icon.cilDelete} /> Eliminar
-                  </CButton>
-                </CTableDataCell>
-              </CTableRow>
-            ))}
-          </CTableBody>
-        </CTable>
-      </div>
-      <CModal
-        visible={cargoEliminar !== null}
-        onClose={() => setcargoEliminar(null)}
-        alignment="center"
-        aria-labelledby="ModalEliminarcargoLabel"
+            Crear cargo
+          </HotelButton>
+        }
+      />
+
+      {/* MENSAJE DE ERROR */}
+
+      {error && (
+        <HotelAlert color="danger" title="Error de conexión" className="mb-4">
+          {error}
+        </HotelAlert>
+      )}
+
+      {/* TARJETA CON BUSCADOR Y TABLA */}
+
+      <HotelCard
+        title="Cargos de empleados"
+        subtitle="Puestos de trabajo y su salario base"
+        className="mb-4"
       >
-        <CModalHeader>
-          <CModalTitle id="ModalEliminarcargoLabel">Eliminar cargo de habitación</CModalTitle>
-        </CModalHeader>
-        <CModalBody>
-          ¿Seguro que deseas eliminar el cargo <strong>{cargoEliminar?.Nombre_Cargo}</strong>? Esta
-          acción no se puede deshacer.
-        </CModalBody>
-        <CModalFooter>
-          <CButton color="secondary" onClick={() => setcargoEliminar(null)}>
-            Cancelar
-          </CButton>
-          <CButton color="danger" onClick={deletecargo}>
-            Eliminar
-          </CButton>
-        </CModalFooter>
-      </CModal>
+        <div className="mb-4">
+          <HotelSearch
+            value={busqueda}
+            placeholder="Buscar cargo..."
+            disabled={cargando || Boolean(error)}
+            onChange={(e) => setBusqueda(e.target.value)}
+            onClear={() => setBusqueda('')}
+          />
+        </div>
+
+        {/* INDICADOR DE CARGA */}
+
+        {cargando ? (
+          <HotelLoader message="Cargando cargos..." />
+        ) : (
+          !error && (
+            <>
+              <p className="text-body-secondary mb-3">
+                Mostrando {cargosFiltrados.length} de {cargos.length} cargos.
+              </p>
+
+              <HotelTable
+                columns={columns}
+                data={cargosFiltrados}
+                rowKey="ID_Cargo"
+                emptyMessage={
+                  busqueda.trim() ? 'No se encontraron cargos.' : 'No hay cargos registrados.'
+                }
+              />
+            </>
+          )
+        )}
+      </HotelCard>
+
+      {/* CONFIRMACION PARA ELIMINAR */}
+
+      <HotelConfirm
+        visible={cargoEliminar !== null}
+        onClose={() => setCargoEliminar(null)}
+        onConfirm={eliminarCargo}
+        loading={eliminando}
+        title="Eliminar cargo"
+        message={`¿Seguro que deseas eliminar el cargo "${cargoEliminar?.Nombre_Cargo ?? ''}"?`}
+        confirmText="Eliminar"
+        cancelText="Cancelar"
+        color="danger"
+        icon={cilTrash}
+        confirmIcon={cilTrash}
+      >
+        Esta acción no se puede deshacer.
+      </HotelConfirm>
+
+      {/* RESULTADO DEL DELETE */}
+
+      <HotelResultModal resultado={resultado} onClose={() => setResultado(null)} />
     </>
   )
 }
 
-export default CargoHabitacion
+export default Cargo

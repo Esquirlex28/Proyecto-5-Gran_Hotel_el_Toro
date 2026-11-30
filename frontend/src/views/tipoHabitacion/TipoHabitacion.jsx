@@ -1,209 +1,272 @@
 import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import {
-  CContainer,
-  CButton,
-  CTable,
-  CTableHead,
-  CTableBody,
-  CTableRow,
-  CTableHeaderCell,
-  CTableDataCell,
-  CModal,
-  CModalHeader,
-  CModalTitle,
-  CModalBody,
-  CModalFooter,
-  CAlert,
-} from '@coreui/react'
-import CIcon from '@coreui/icons-react'
-import * as icon from '@coreui/icons'
 
-import { getTiposHabitacion, getComodidadesPorTipo } from '../../service/api'
+import CIcon from '@coreui/icons-react'
+import { cilPlus, cilTags, cilPeople, cilPencil, cilTrash, cilStar } from '@coreui/icons'
+
+import {
+  HotelPageHeader,
+  HotelButton,
+  HotelCard,
+  HotelTable,
+  HotelSearch,
+  HotelConfirm,
+  HotelResultModal,
+  HotelAlert,
+  HotelLoader,
+} from '../../components/hotel'
+
+import { getTiposHabitacion, deleteTipoHabitacion } from '../../service/api'
+
+import ComodidadesTipoModal from './ComodidadesTipoModal'
 
 const TipoHabitacion = () => {
   const navigate = useNavigate()
+
   const [tipos, setTipos] = useState([])
-  const [tipoEliminar, setTipoEliminar] = useState(null)
-  const [mensaje, setMensaje] = useState(false)
+  const [busqueda, setBusqueda] = useState('')
+  const [cargando, setCargando] = useState(true)
+  const [error, setError] = useState('')
+
+  // TIPO CUYAS COMODIDADES SE ESTAN VIENDO (null = ventana cerrada)
   const [tipoComodidades, setTipoComodidades] = useState(null)
-  const [comodidades, setComodidades] = useState([])
+
+  // ELIMINAR: tipo seleccionado (null = confirmacion cerrada)
+  const [tipoEliminar, setTipoEliminar] = useState(null)
+  const [eliminando, setEliminando] = useState(false)
+
+  // RESULTADO DEL DELETE: null = sin mostrar, { ok, mensaje } = mostrar modal
+  const [resultado, setResultado] = useState(null)
+
+  // OBTENER TIPOS DE HABITACION DESDE EL BACKEND
+
+  const cargarTipos = () => {
+    getTiposHabitacion()
+      .then((res) => {
+        if (!res.ok) {
+          setError(res.mensaje)
+          return
+        }
+        setTipos(res.datos)
+      })
+      .catch(() => setError('No fue posible conectar con el servidor.'))
+      .finally(() => setCargando(false))
+  }
 
   useEffect(() => {
-    getTiposHabitacion().then((res) => setTipos(Array.isArray(res) ? res : []))
+    cargarTipos()
   }, [])
 
-  const verComodidades = (tipo) => {
-    setTipoComodidades(tipo)
-    setComodidades([])
-    getComodidadesPorTipo(tipo.ID_Tipo_Habitacion).then((res) => setComodidades(Array.isArray(res) ? res : []))
+  // ELIMINAR TIPO DE HABITACION
+
+  const eliminarTipo = () => {
+    setEliminando(true)
+
+    deleteTipoHabitacion(tipoEliminar.ID_Tipo_Habitacion)
+      // El backend responde { ok, mensaje } tanto si sale bien como si falla
+      .then((res) => {
+        setResultado({
+          ok: Boolean(res.ok),
+          mensaje: res.mensaje || (res.ok ? 'Tipo eliminado.' : 'No fue posible eliminar.'),
+        })
+
+        // Si se elimino, se vuelve a pedir la lista para que ya no aparezca
+        if (res.ok) {
+          cargarTipos()
+        }
+      })
+      .catch(() => setResultado({ ok: false, mensaje: 'No fue posible conectar con el servidor.' }))
+      .finally(() => {
+        setEliminando(false)
+        setTipoEliminar(null)
+      })
   }
 
-  const deleteTipo = () => {
-    console.log('Mandando peticion de eliminacion', tipoEliminar)
-    setTipos((prev) => prev.filter((t) => t.ID_Tipo_Habitacion !== tipoEliminar.ID_Tipo_Habitacion))
-    setTipoEliminar(null)
-    setMensaje(true)
-    setTimeout(() => setMensaje(false), 2000)
-  }
+  // BUSCADOR DE TIPOS DE HABITACION
+
+  const tiposFiltrados = tipos.filter((t) =>
+    [t.ID_Tipo_Habitacion, t.Nombre_Tipo, t.Capacidad_Maxima, t.Tarifa_Base]
+      .map((valor) => String(valor ?? ''))
+      .join(' ')
+      .toLowerCase()
+      .includes(busqueda.trim().toLowerCase()),
+  )
+
+  // COLUMNAS DE LA TABLA
+
+  const columns = [
+    {
+      key: 'ID_Tipo_Habitacion',
+      label: '#',
+    },
+    {
+      key: 'Nombre_Tipo',
+      label: 'Nombre',
+      render: (t) => (
+        <>
+          <CIcon icon={cilTags} className="me-2 text-body-secondary" />
+          <strong>{t.Nombre_Tipo}</strong>
+        </>
+      ),
+    },
+    {
+      key: 'Capacidad_Maxima',
+      label: 'Capacidad máxima',
+      render: (t) => (
+        <>
+          <CIcon icon={cilPeople} className="me-2 text-body-secondary" />
+          {t.Capacidad_Maxima}
+        </>
+      ),
+    },
+    {
+      key: 'Tarifa_Base',
+      label: 'Tarifa base',
+      render: (t) => (
+        <>
+          <span className="me-1 text-body-secondary">L</span>
+          {Number(t.Tarifa_Base).toFixed(2)}
+        </>
+      ),
+    },
+    {
+      key: 'acciones',
+      label: 'Acciones',
+      className: 'text-center',
+      render: (t) => (
+        <div className="d-flex flex-wrap justify-content-center gap-2">
+          <HotelButton
+            color="info"
+            size="sm"
+            variant="outline"
+            icon={cilStar}
+            onClick={() => setTipoComodidades(t)}
+          >
+            Comodidades
+          </HotelButton>
+
+          <HotelButton
+            color="primary"
+            size="sm"
+            variant="outline"
+            icon={cilPencil}
+            onClick={() => navigate(`/panel/tipohabitacion/${t.ID_Tipo_Habitacion}/editar`)}
+          >
+            Modificar
+          </HotelButton>
+
+          <HotelButton
+            color="danger"
+            size="sm"
+            variant="outline"
+            icon={cilTrash}
+            onClick={() => setTipoEliminar(t)}
+          >
+            Eliminar
+          </HotelButton>
+        </div>
+      ),
+    },
+  ]
 
   return (
     <>
-      {mensaje && (
-        <CAlert color="danger" className="text-center shadow-sm">
-          ¡Tipo de habitacion eliminado con exito!
-        </CAlert>
-      )}
-      <h1>CRUD de los Tipos de Habitacion</h1>
-      <CContainer className="mb-4">
-        <div className="d-flex justify-content-between align-items-center gap-3">
-          <p className="mb-0 flex-grow-1">
-            Aquí encontrarás todos los tipos de habitacion existentes para poder gestionarlos
-          </p>
-          <CButton
+      {/* ENCABEZADO PRINCIPAL */}
+
+      <HotelPageHeader
+        title="CRUD de los tipos de habitación"
+        description="Aquí encontrarás todos los tipos de habitación existentes para poder gestionarlos."
+        icon={cilTags}
+        actions={
+          <HotelButton
             color="primary"
             variant="outline"
-            className="flex-shrink-0"
+            icon={cilPlus}
             onClick={() => navigate('/panel/tipohabitacion/form')}
           >
-            <CIcon icon={icon.cilPlus} /> Crear Tipo de Habitacion
-          </CButton>
+            Crear tipo de habitación
+          </HotelButton>
+        }
+      />
+
+      {/* MENSAJE DE ERROR */}
+
+      {error && (
+        <HotelAlert color="danger" title="Error de conexión" className="mb-4">
+          {error}
+        </HotelAlert>
+      )}
+
+      {/* TARJETA CON BUSCADOR Y TABLA */}
+
+      <HotelCard
+        title="Tipos de habitación"
+        subtitle="Listado de los tipos de habitación del hotel"
+        className="mb-4"
+      >
+        <div className="mb-4">
+          <HotelSearch
+            value={busqueda}
+            placeholder="Buscar tipo de habitación..."
+            disabled={cargando || Boolean(error)}
+            onChange={(e) => setBusqueda(e.target.value)}
+            onClear={() => setBusqueda('')}
+          />
         </div>
-      </CContainer>
-      <hr />
-      <div className="bg-body rounded-3 shadow-sm p-3 mb-4">
-        <CTable hover responsive align="middle" className="mb-0">
-          <CTableHead>
-            <CTableRow>
-              <CTableHeaderCell>#</CTableHeaderCell>
-              <CTableHeaderCell>Nombre</CTableHeaderCell>
-              <CTableHeaderCell>Capacidad Maxima</CTableHeaderCell>
-              <CTableHeaderCell>Tarifa Base</CTableHeaderCell>
-              <CTableHeaderCell className="text-center">Acciones</CTableHeaderCell>
-            </CTableRow>
-          </CTableHead>
-          <CTableBody>
-            {tipos.map((t) => (
-              <CTableRow key={t.ID_Tipo_Habitacion}>
-                <CTableDataCell>{t.ID_Tipo_Habitacion}</CTableDataCell>
-                <CTableDataCell>
-                  <CIcon icon={icon.cilTags} className="me-2" />
-                  <strong>{t.Nombre_Tipo}</strong>
-                </CTableDataCell>
-                <CTableDataCell>
-                  <CIcon icon={icon.cilPeople} className="me-2" />
-                  {t.Capacidad_Maxima}
-                </CTableDataCell>
-                <CTableDataCell>
-                  <CIcon icon={icon.cilDollar} className="me-2" />
-                  {Number(t.Tarifa_Base).toFixed(2)}
-                </CTableDataCell>
-                <CTableDataCell className="text-center text-nowrap">
-                  <CButton
-                    color="info"
-                    size="sm"
-                    variant="outline"
-                    className="me-2"
-                    onClick={() => verComodidades(t)}
-                  >
-                    <CIcon icon={icon.cilStar} /> Comodidades
-                  </CButton>
-                  <CButton
-                    color="primary"
-                    size="sm"
-                    variant="outline"
-                    className="me-2"
-                    disabled
-                    onClick={() => navigate(`/panel/tipohabitacion/${t.ID_Tipo_Habitacion}/editar`)}
-                  >
-                    <CIcon icon={icon.cilReload} /> Modificar
-                  </CButton>
-                  <CButton
-                    color="danger"
-                    size="sm"
-                    variant="outline"
-                    disabled
-                    onClick={() => setTipoEliminar(t)}
-                  >
-                    <CIcon icon={icon.cilDelete} /> Eliminar
-                  </CButton>
-                </CTableDataCell>
-              </CTableRow>
-            ))}
-          </CTableBody>
-        </CTable>
-      </div>
-      <CModal
+
+        {/* INDICADOR DE CARGA */}
+
+        {cargando ? (
+          <HotelLoader message="Cargando tipos de habitación..." />
+        ) : (
+          !error && (
+            <>
+              <p className="text-body-secondary mb-3">
+                Mostrando {tiposFiltrados.length} de {tipos.length} tipos de habitación.
+              </p>
+
+              <HotelTable
+                columns={columns}
+                data={tiposFiltrados}
+                rowKey="ID_Tipo_Habitacion"
+                emptyMessage={
+                  busqueda.trim()
+                    ? 'No se encontraron tipos de habitación.'
+                    : 'No hay tipos de habitación registrados.'
+                }
+              />
+            </>
+          )
+        )}
+      </HotelCard>
+
+      {/* VENTANA DE COMODIDADES (solo existe mientras hay un tipo seleccionado) */}
+
+      {tipoComodidades && (
+        <ComodidadesTipoModal tipo={tipoComodidades} onClose={() => setTipoComodidades(null)} />
+      )}
+
+      {/* CONFIRMACION PARA ELIMINAR */}
+
+      <HotelConfirm
         visible={tipoEliminar !== null}
         onClose={() => setTipoEliminar(null)}
-        alignment="center"
-        aria-labelledby="ModalEliminarTipoLabel"
+        onConfirm={eliminarTipo}
+        loading={eliminando}
+        title="Eliminar tipo de habitación"
+        message={`¿Seguro que deseas eliminar el tipo "${tipoEliminar?.Nombre_Tipo ?? ''}"?`}
+        confirmText="Eliminar"
+        cancelText="Cancelar"
+        color="danger"
+        icon={cilTrash}
+        confirmIcon={cilTrash}
       >
-        <CModalHeader>
-          <CModalTitle id="ModalEliminarTipoLabel">Eliminar tipo de habitación</CModalTitle>
-        </CModalHeader>
-        <CModalBody>
-          ¿Seguro que deseas eliminar el tipo <strong>{tipoEliminar?.Nombre_Tipo}</strong>? Esta
-          acción no se puede deshacer.
-        </CModalBody>
-        <CModalFooter>
-          <CButton color="secondary" onClick={() => setTipoEliminar(null)}>
-            Cancelar
-          </CButton>
-          <CButton color="danger" onClick={deleteTipo}>
-            Eliminar
-          </CButton>
-        </CModalFooter>
-      </CModal>
-      <CModal
-        size="lg"
-        visible={tipoComodidades !== null}
-        onClose={() => setTipoComodidades(null)}
-        alignment="center"
-        aria-labelledby="ModalComodidadesTipoLabel"
-      >
-        <CModalHeader>
-          <CModalTitle id="ModalComodidadesTipoLabel">
-            Comodidades de {tipoComodidades?.Nombre_Tipo}
-          </CModalTitle>
-        </CModalHeader>
-        <CModalBody>
-          <CTable hover responsive align="middle" className="mb-0">
-            <CTableHead>
-              <CTableRow>
-                <CTableHeaderCell>Comodidad</CTableHeaderCell>
-                <CTableHeaderCell>Observaciones</CTableHeaderCell>
-              </CTableRow>
-            </CTableHead>
-            <CTableBody>
-              {comodidades.map((c) => (
-                <CTableRow key={c.ID_Tipo_Habitacion_Comodidad}>
-                  <CTableDataCell>
-                    <CIcon icon={icon.cilStar} className="me-2" />
-                    <strong>{c.Nombre_Comodidad}</strong>
-                  </CTableDataCell>
-                  <CTableDataCell className="text-body-secondary">
-                    {c.Observaciones || '—'}
-                  </CTableDataCell>
-                </CTableRow>
-              ))}
-            </CTableBody>
-          </CTable>
-          {comodidades.length === 0 && (
-            <p className="text-body-secondary text-center mt-3 mb-0">
-              Este tipo no tiene comodidades asignadas
-            </p>
-          )}
-        </CModalBody>
-        <CModalFooter>
-          <CButton color="primary" variant="outline" disabled>
-            <CIcon icon={icon.cilPlus} /> Asignar Comodidad
-          </CButton>
-          <CButton color="secondary" onClick={() => setTipoComodidades(null)}>
-            Cerrar
-          </CButton>
-        </CModalFooter>
-      </CModal>
+        Esta acción no se puede deshacer.
+      </HotelConfirm>
+
+      {/* RESULTADO DEL DELETE */}
+
+      <HotelResultModal resultado={resultado} onClose={() => setResultado(null)} />
     </>
   )
 }

@@ -1,0 +1,90 @@
+// ==========================================
+// COMPONENTE: HOTEL RACK CARD
+// ==========================================
+
+.hotel-rack-card {
+  height: 100%;
+  border: 2px solid var(--cui-secondary);
+
+  @each $color in (primary, secondary, success, danger, warning, info) {
+    &.hotel-rack-#{$color} {
+      border-color: var(--cui-#{$color});
+    }
+  }
+
+  // Naranja (no existe en el tema de CoreUI)
+  &.hotel-rack-orange {
+    border-color: #fd7e14;
+  }
+
+  &.hotel-rack-clickable {
+    cursor: pointer;
+  }
+
+  .hotel-rack-body {
+    padding: 12px;
+  }
+
+  .hotel-rack-title {
+    font-size: 1.4rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--cui-body-color);
+    margin-bottom: 4px;
+
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hotel-rack-type {
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--cui-secondary-color);
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hotel-rack-badge {
+    display: block;
+    width: 100%;
+    text-align: center;
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hotel-rack-details {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--cui-border-color);
+
+    font-size: 0.75rem;
+    color: var(--cui-secondary-color);
+
+    div {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  .hotel-rack-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+
+    button {
+      width: 100%;
+    }
+  }
+}

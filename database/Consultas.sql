@@ -21,13 +21,8 @@ WHERE u.Usuario = ? AND u.Estado = 1;
 -- Todas las habitaciones
 SELECT * FROM v_catalogo_habitaciones ORDER BY Numero_Habitacion;
 
--- Todos los clientes
-SELECT h.ID_Huesped, h.DNI, h.Pasaporte,
-       CONCAT(h.Primer_Nombre, ' ', h.Primer_Apellido) AS Nombre,
-       h.Telefono, h.Correo, p.Nombre_Pais
-FROM Huespedes AS h
-INNER JOIN Paises AS p ON p.ID_Pais = h.ID_Pais
-ORDER BY h.Primer_Apellido;
+-- Todos los clientes con el estado de su cuenta web
+SELECT * FROM v_clientes ORDER BY Cliente;
 
 -- Cambiar el estado de una habitacion 
 UPDATE Habitaciones
@@ -53,20 +48,29 @@ WHERE e.Nombre_Estado <> 'Mantenimiento'
           AND r.Fecha_Salida_Esperada > ?
   );
 
--- Cotizacion: noches por tarifa
-SELECT t.Tarifa_Base,
+-- Cotizacion: si la fecha de entrada cae en una temporada se usa ese precio, si no la tarifa base
+-- Parametros: salida, entrada, salida, entrada, entrada, habitacion
+SELECT COALESCE(tt.Precio_Noche, t.Tarifa_Base) AS Precio_Noche,
+       COALESCE(tt.Temporada, 'Regular') AS Temporada,
        DATEDIFF(?, ?) AS Noches,
-       DATEDIFF(?, ?) * t.Tarifa_Base AS Total_Hospedaje
+       DATEDIFF(?, ?) * COALESCE(tt.Precio_Noche, t.Tarifa_Base) AS Total_Hospedaje
 FROM Habitaciones AS h
 INNER JOIN Tipos_Habitacion AS t ON t.ID_Tipo_Habitacion = h.ID_Tipo_Habitacion
+LEFT JOIN Tarifas_Temporada AS tt ON tt.ID_Tipo_Habitacion = t.ID_Tipo_Habitacion
+                                 AND ? BETWEEN tt.Fecha_Inicio AND tt.Fecha_Fin
 WHERE h.ID_Habitacion = ?;
 
--- Guardar la reservacion
-INSERT INTO Reservaciones (Codigo_Reservacion, ID_Huesped, Fecha_Entrada_Esperada, Fecha_Salida_Esperada, Estado)
-VALUES (?, ?, ?, ?, 1);
+-- Guardar la reservacion (las dos inserciones van juntas en una transaccion)
+-- Monto_Anticipo: lo que paga al reservar (0 si no paga nada). Precio_Noche: el que dio la cotizacion
+START TRANSACTION;
 
-INSERT INTO Detalle_Reservacion (ID_Habitacion, ID_Reservacion)
-VALUES (?, LAST_INSERT_ID());
+INSERT INTO Reservaciones (Codigo_Reservacion, ID_Huesped, Fecha_Entrada_Esperada, Fecha_Salida_Esperada, Monto_Anticipo, Estado)
+VALUES (?, ?, ?, ?, ?, 1);
+
+INSERT INTO Detalle_Reservacion (ID_Habitacion, ID_Reservacion, Precio_Noche)
+VALUES (?, LAST_INSERT_ID(), ?);
+
+COMMIT;
 
 -- Reservaciones de un cliente o llegadas de hoy
 SELECT * FROM v_reservaciones_detalle WHERE ID_Huesped = ?;
@@ -79,6 +83,9 @@ UPDATE Reservaciones SET Estado = 4 WHERE ID_Reservacion = ? AND Estado = 1;
 SELECT ID_Huesped, Primer_Nombre, Primer_Apellido, Telefono, Correo
 FROM Huespedes
 WHERE DNI = ? OR Pasaporte = ?;
+
+-- CHECK-IN (todo en una transaccion)
+START TRANSACTION;
 
 -- Registrar la estancia
 INSERT INTO Estancias (ID_Huesped, ID_Reservacion, Fecha_Entrada, ID_Empleado, ID_Habitacion)
@@ -94,6 +101,8 @@ SET ID_Estado_Habitacion = (SELECT ID_Estado_Habitacion FROM Estados_Habitacion 
 WHERE ID_Habitacion = ?;
 
 UPDATE Reservaciones SET Estado = 2 WHERE ID_Reservacion = ?;
+
+COMMIT;
 
 -- Servicios disponibles
 SELECT s.ID_Servicio_Adicional, s.Nombre_servicio, s.Precio_Unitario, c.Nombre_Categoria
@@ -126,17 +135,30 @@ SELECT c.ID_Consumo, s.Nombre_servicio, c.Cantidad_Consumo, c.Precio_Unitario, c
 FROM Consumos_Huesped AS c
 INNER JOIN Servicios_Adicionales AS s ON s.ID_Servicio_Adicional = c.ID_Servicio_Adicional
 WHERE c.ID_Estancia = ?
-  AND c.ID_Consumo NOT IN (SELECT ID_Consumo FROM Detalles_Factura WHERE ID_Consumo IS NOT NULL);
+  AND c.Estado = 1;
 
--- Ultimo numero de factura emitido 
-SELECT Numero_Factura FROM Facturas_Fiscales ORDER BY ID_Factura DESC LIMIT 1;
+-- CHECK-OUT Y FACTURACION (todo en una transaccion; si algo falla se hace ROLLBACK)
+START TRANSACTION;
+
+-- Siguiente numero de factura del CAI vigente (FOR UPDATE bloquea la fila para que dos cajas no tomen el mismo numero)
+SELECT ID_CAI, Codigo_CAI, CONCAT(Prefijo, LPAD(Correlativo_Actual + 1, 8, '0')) AS Siguiente_Numero
+FROM CAI_Facturacion
+WHERE Estado = 1
+  AND CURDATE() <= Fecha_Limite_Emision
+  AND Correlativo_Actual < Rango_Final
+ORDER BY ID_CAI
+LIMIT 1
+FOR UPDATE;
+
+-- Se avanza el correlativo del CAI usado
+UPDATE CAI_Facturacion SET Correlativo_Actual = Correlativo_Actual + 1 WHERE ID_CAI = ?;
 
 -- Cerrar la estancia
 UPDATE Estancias SET Fecha_Salida = NOW() WHERE ID_Estancia = ?;
 
--- Factura. Impuestos = ISV + Impuesto_Turismo
-INSERT INTO Facturas_Fiscales (ID_Estancia, CAI, Numero_Factura, RTN, Subtotal, Descuentos, ISV, Impuesto_Turismo, Impuestos, Total)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+-- Factura. Importe_Gravado = Subtotal - Descuentos - Importe_Exento; Total = Gravado + Exento + ISV + Impuesto_Turismo
+INSERT INTO Facturas_Fiscales (ID_Estancia, ID_CAI, Numero_Factura, RTN, Subtotal, Descuentos, Importe_Exento, Importe_Gravado, ISV, Impuesto_Turismo, Total)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 -- Linea de alojamiento
 INSERT INTO Detalles_Factura (ID_Factura, ID_Estancia, Tipo_Concepto, Descripcion, Cantidad, Precio_Unitario, Subtotal, Descuentos, ISV, Impuesto_Turismo, Total)
@@ -146,9 +168,17 @@ VALUES (?, ?, 'ALOJAMIENTO', ?, ?, ?, ?, ?, ?, ?, ?);
 INSERT INTO Detalles_Factura (ID_Factura, ID_Consumo, Tipo_Concepto, Descripcion, Cantidad, Precio_Unitario, Subtotal, ISV, Total)
 VALUES (?, ?, 'CONSUMO', ?, ?, ?, ?, ?, ?);
 
+-- Los consumos de la estancia quedan como facturados
+UPDATE Consumos_Huesped SET Estado = 2 WHERE ID_Estancia = ? AND Estado = 1;
+
 -- Pago
 INSERT INTO Pagos_Factura (ID_Factura, ID_Huesped, Monto_Total) VALUES (?, ?, ?);
 
+-- Si la reservacion tuvo anticipo, primero se aplica como una linea con el metodo 'ANT'
+INSERT INTO Detalles_Pago_Factura (ID_Pago_Factura, ID_Metodo_Pago, Monto_Pagado, Numero_Referencia, Observaciones)
+VALUES (?, (SELECT ID_Metodo_Pago FROM Metodos_Pago WHERE Codigo = 'ANT'), ?, ?, 'Anticipo pagado al reservar');
+
+-- El resto con el metodo que elija el huesped
 INSERT INTO Detalles_Pago_Factura (ID_Pago_Factura, ID_Metodo_Pago, Monto_Pagado, Monto_Recibido, Cambio_Devuelto, Numero_Referencia)
 VALUES (?, ?, ?, ?, ?, ?);
 
@@ -158,6 +188,8 @@ UPDATE Reservaciones SET Estado = 3 WHERE ID_Reservacion = ?;
 UPDATE Habitaciones
 SET ID_Estado_Habitacion = (SELECT ID_Estado_Habitacion FROM Estados_Habitacion WHERE Nombre_Estado = 'Sucia')
 WHERE ID_Habitacion = ?;
+
+COMMIT;
 
 -- Facturas ya emitidas
 SELECT * FROM v_facturas_emitidas ORDER BY Fecha_Emision DESC;

@@ -1,36 +1,98 @@
-const pool = require('../config/db');
+const pool = require("../config/db");
+const manejoErroresDB = require("../utils/manejoErroresDB");
 
-const obtenerEstadosHabitacion = async (req,res)=>{
-    try {
-        const[filas] = await pool.query('SELECT * FROM Estados_Habitacion');
-        res.status(200).json(filas);
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ error: 'Error al consultar los estados de habitacion' });
-    }
+const obtenerEstadosHabitacion = async (req, res) => {
+  try {
+    const [estados] = await pool.query("SELECT * FROM Estados_Habitacion");
+    res.json({ ok: true, datos: estados });
+  } catch (error) {
+    manejoErroresDB(res, error);
+  }
 };
 
-const crearEstadoHabitacion = async (req,res)=>{
-    try {
-      const{Nombre_Estado,Observaciones} = req.body;
-      if(!Nombre_Estado){
-        return res.status(400).json({error:'El nombre del estado es obligatorio'});
-      }
-      const[resultado] = await pool.query('INSERT INTO Estados_Habitacion(Nombre_Estado,Observaciones) VALUES (?,?)',
-        [Nombre_Estado,Observaciones || null]
-      );
-      res.status(201).json({
-        id: resultado.insertId,
-        Nombre_Estado: Nombre_Estado,
-        Observaciones: Observaciones || null
-      });
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ error: 'Error al crear el estado' });
+const obtenerEstadoHabitacionPorId = async (req, res) => {
+  try {
+    const [filas] = await pool.query(
+      "SELECT * FROM Estados_Habitacion WHERE ID_Estado_Habitacion = ?",
+      [req.params.id],
+    );
+    if (filas.length === 0) {
+      return res
+        .status(404)
+        .json({ ok: false, mensaje: "Estado no encontrado" });
     }
+    res.json({ ok: true, datos: filas[0] });
+  } catch (error) {
+    manejoErroresDB(res, error);
+  }
 };
 
-module.exports={
-    obtenerEstadosHabitacion,
-    crearEstadoHabitacion
-}
+const crearEstadoHabitacion = async (req, res) => {
+  try {
+    const { Nombre_Estado, Observaciones } = req.body;
+    if (!Nombre_Estado?.trim()) {
+      return res
+        .status(400)
+        .json({ ok: false, mensaje: "El nombre del estado es obligatorio" });
+    }
+    const [resultado] = await pool.query(
+      "INSERT INTO Estados_Habitacion (Nombre_Estado, Observaciones) VALUES (?, ?)",
+      [Nombre_Estado.trim(), Observaciones?.trim() || null],
+    );
+    res.status(201).json({
+      ok: true,
+      mensaje: "Estado creado correctamente",
+      id: resultado.insertId,
+    });
+  } catch (error) {
+    manejoErroresDB(res, error);
+  }
+};
+
+const editarEstadoHabitacion = async (req, res) => {
+  try {
+    const { Nombre_Estado, Observaciones } = req.body;
+    if (!Nombre_Estado?.trim()) {
+      return res
+        .status(400)
+        .json({ ok: false, mensaje: "El nombre del estado es obligatorio" });
+    }
+    const [resultado] = await pool.query(
+      "UPDATE Estados_Habitacion SET Nombre_Estado = ?, Observaciones = ? WHERE ID_Estado_Habitacion = ?",
+      [Nombre_Estado.trim(), Observaciones?.trim() || null, req.params.id],
+    );
+    if (resultado.affectedRows === 0) {
+      return res
+        .status(404)
+        .json({ ok: false, mensaje: "Estado no encontrado" });
+    }
+    res.json({ ok: true, mensaje: "Estado actualizado correctamente" });
+  } catch (error) {
+    manejoErroresDB(res, error);
+  }
+};
+
+const eliminarEstadoHabitacion = async (req, res) => {
+  try {
+    const [resultado] = await pool.query(
+      "DELETE FROM Estados_Habitacion WHERE ID_Estado_Habitacion = ?",
+      [req.params.id],
+    );
+    if (resultado.affectedRows === 0) {
+      return res
+        .status(404)
+        .json({ ok: false, mensaje: "Estado no encontrado" });
+    }
+    res.json({ ok: true, mensaje: "Estado eliminado correctamente" });
+  } catch (error) {
+    manejoErroresDB(res, error);
+  }
+};
+
+module.exports = {
+  obtenerEstadosHabitacion,
+  obtenerEstadoHabitacionPorId,
+  crearEstadoHabitacion,
+  editarEstadoHabitacion,
+  eliminarEstadoHabitacion,
+};
