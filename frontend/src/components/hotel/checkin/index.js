@@ -1,0 +1,5 @@
+export { default as CheckInSearch } from './CheckInSearch'
+export { default as CheckInGuest } from './CheckInGuest'
+export { default as CheckInRoom } from './CheckInRoom'
+export { default as CompanionForm } from './CompanionForm'
+export { default as CheckInSummary } from './CheckInSummary'

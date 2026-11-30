@@ -1,6 +1,9 @@
+
 import React from 'react'
 import CIcon from '@coreui/icons-react'
 import { cilCheck } from '@coreui/icons'
+
+import './checkout.scss'
 
 const pasosDefault = [
   { id: 1, nombre: 'Datos del huésped' },
@@ -39,7 +42,7 @@ const CheckoutSteps = ({
                 !completado ||
                 !onStepChange
               }
-              onClick={() => onStepChange(numero)}
+              onClick={() => onStepChange?.(numero)}
               aria-current={activo ? 'step' : undefined}
             >
               <span className="checkout-step-number">
