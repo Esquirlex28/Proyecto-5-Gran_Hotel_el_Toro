@@ -1,80 +1,234 @@
 import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import {
-  CContainer,
-  CButton,
-  CTable,
-  CTableHead,
-  CTableBody,
-  CTableRow,
-  CTableHeaderCell,
-  CTableDataCell,
-} from '@coreui/react'
+
 import CIcon from '@coreui/icons-react'
-import * as icon from '@coreui/icons'
-import { getEstadosHabitacion } from '../../service/api'
+import { cilPlus, cilFlagAlt, cilPencil, cilTrash } from '@coreui/icons'
+
+import {
+  HotelPageHeader,
+  HotelButton,
+  HotelCard,
+  HotelTable,
+  HotelSearch,
+  HotelConfirm,
+  HotelResultModal,
+  HotelAlert,
+  HotelLoader,
+} from '../../components/hotel'
+
+import { getEstadosHabitacion, deleteEstadoHabitacion } from '../../service/api'
 
 const EstadosHabitacion = () => {
   const navigate = useNavigate()
+
   const [estados, setEstados] = useState([])
+  const [busqueda, setBusqueda] = useState('')
+  const [cargando, setCargando] = useState(true)
+  const [error, setError] = useState('')
+
+  // ELIMINAR: estado seleccionado (null = confirmacion cerrada)
+  const [estadoEliminar, setEstadoEliminar] = useState(null)
+  const [eliminando, setEliminando] = useState(false)
+
+  // RESULTADO DEL DELETE: null = sin mostrar, { ok, mensaje } = mostrar modal
+  const [resultado, setResultado] = useState(null)
+
+  // OBTENER ESTADOS DESDE EL BACKEND
+
+  const cargarEstados = () => {
+    getEstadosHabitacion()
+      .then((res) => {
+        if (!res.ok) {
+          setError(res.mensaje)
+          return
+        }
+        setEstados(res.datos)
+      })
+      .catch(() => setError('No fue posible conectar con el servidor.'))
+      .finally(() => setCargando(false))
+  }
 
   useEffect(() => {
-    getEstadosHabitacion().then((res) => setEstados(Array.isArray(res) ? res : []))
+    cargarEstados()
   }, [])
+
+  // ELIMINAR ESTADO
+
+  const eliminarEstado = () => {
+    setEliminando(true)
+
+    deleteEstadoHabitacion(estadoEliminar.ID_Estado_Habitacion)
+      // El backend responde { ok, mensaje } tanto si sale bien como si falla
+      .then((res) => {
+        setResultado({
+          ok: Boolean(res.ok),
+          mensaje: res.mensaje || (res.ok ? 'Estado eliminado.' : 'No fue posible eliminar.'),
+        })
+
+        // Si se elimino, se vuelve a pedir la lista para que ya no aparezca
+        if (res.ok) {
+          cargarEstados()
+        }
+      })
+      .catch(() => setResultado({ ok: false, mensaje: 'No fue posible conectar con el servidor.' }))
+      .finally(() => {
+        setEliminando(false)
+        setEstadoEliminar(null)
+      })
+  }
+
+  // BUSCADOR DE ESTADOS
+
+  const estadosFiltrados = estados.filter((e) =>
+    [e.ID_Estado_Habitacion, e.Nombre_Estado, e.Observaciones]
+      .map((valor) => String(valor ?? ''))
+      .join(' ')
+      .toLowerCase()
+      .includes(busqueda.trim().toLowerCase()),
+  )
+
+  // COLUMNAS DE LA TABLA
+
+  const columns = [
+    {
+      key: 'ID_Estado_Habitacion',
+      label: '#',
+    },
+    {
+      key: 'Nombre_Estado',
+      label: 'Nombre',
+      render: (e) => (
+        <>
+          <CIcon icon={cilFlagAlt} className="me-2 text-body-secondary" />
+          <strong>{e.Nombre_Estado}</strong>
+        </>
+      ),
+    },
+    {
+      key: 'Observaciones',
+      label: 'Observaciones',
+      render: (e) => <span className="text-body-secondary">{e.Observaciones || '—'}</span>,
+    },
+    {
+      key: 'acciones',
+      label: 'Acciones',
+      className: 'text-center',
+      render: (e) => (
+        <div className="d-flex flex-wrap justify-content-center gap-2">
+          <HotelButton
+            color="primary"
+            size="sm"
+            variant="outline"
+            icon={cilPencil}
+            onClick={() => navigate(`/panel/estadoshabitacion/${e.ID_Estado_Habitacion}/editar`)}
+          >
+            Modificar
+          </HotelButton>
+
+          <HotelButton
+            color="danger"
+            size="sm"
+            variant="outline"
+            icon={cilTrash}
+            onClick={() => setEstadoEliminar(e)}
+          >
+            Eliminar
+          </HotelButton>
+        </div>
+      ),
+    },
+  ]
 
   return (
     <>
-      <h1>CRUD de los Estados de Habitacion</h1>
-      <CContainer className="mb-4">
-        <div className="d-flex justify-content-between align-items-center gap-3">
-          <p className="mb-0 flex-grow-1">
-            Aquí encontrarás todos los estados de habitacion para poder gestionarlos
-          </p>
-          <CButton
+      {/* ENCABEZADO PRINCIPAL */}
+
+      <HotelPageHeader
+        title="CRUD de los estados de habitación"
+        description="Aquí encontrarás todos los estados de habitación para poder gestionarlos."
+        icon={cilFlagAlt}
+        actions={
+          <HotelButton
             color="primary"
             variant="outline"
-            className="flex-shrink-0"
+            icon={cilPlus}
             onClick={() => navigate('/panel/estadoshabitacion/form')}
           >
-            <CIcon icon={icon.cilPlus} /> Crear Estado
-          </CButton>
+            Crear estado
+          </HotelButton>
+        }
+      />
+
+      {/* MENSAJE DE ERROR */}
+
+      {error && (
+        <HotelAlert color="danger" title="Error de conexión" className="mb-4">
+          {error}
+        </HotelAlert>
+      )}
+
+      {/* TARJETA CON BUSCADOR Y TABLA */}
+
+      <HotelCard
+        title="Estados de habitación"
+        subtitle="Estados en los que puede estar una habitación"
+        className="mb-4"
+      >
+        <div className="mb-4">
+          <HotelSearch
+            value={busqueda}
+            placeholder="Buscar estado..."
+            disabled={cargando || Boolean(error)}
+            onChange={(e) => setBusqueda(e.target.value)}
+            onClear={() => setBusqueda('')}
+          />
         </div>
-      </CContainer>
-      <hr />
-      <div className="bg-body rounded-3 shadow-sm p-3 mb-4">
-        <CTable hover responsive align="middle" className="mb-0">
-          <CTableHead>
-            <CTableRow>
-              <CTableHeaderCell>#</CTableHeaderCell>
-              <CTableHeaderCell>Nombre</CTableHeaderCell>
-              <CTableHeaderCell>Observaciones</CTableHeaderCell>
-              <CTableHeaderCell className="text-center">Acciones</CTableHeaderCell>
-            </CTableRow>
-          </CTableHead>
-          <CTableBody>
-            {estados.map((e) => (
-              <CTableRow key={e.ID_Estado_Habitacion}>
-                <CTableDataCell>{e.ID_Estado_Habitacion}</CTableDataCell>
-                <CTableDataCell>
-                  <CIcon icon={icon.cilFlagAlt} className="me-2" />
-                  <strong>{e.Nombre_Estado}</strong>
-                </CTableDataCell>
-                <CTableDataCell className="text-body-secondary">
-                  {e.Observaciones || '—'}
-                </CTableDataCell>
-                <CTableDataCell className="text-center text-nowrap">
-                  <CButton color="primary" size="sm" variant="outline" className="me-2" disabled>
-                    <CIcon icon={icon.cilReload} /> Modificar
-                  </CButton>
-                  <CButton color="danger" size="sm" variant="outline" disabled>
-                    <CIcon icon={icon.cilDelete} /> Eliminar
-                  </CButton>
-                </CTableDataCell>
-              </CTableRow>
-            ))}
-          </CTableBody>
-        </CTable>
-      </div>
+
+        {/* INDICADOR DE CARGA */}
+
+        {cargando ? (
+          <HotelLoader message="Cargando estados de habitación..." />
+        ) : (
+          !error && (
+            <>
+              <p className="text-body-secondary mb-3">
+                Mostrando {estadosFiltrados.length} de {estados.length} estados.
+              </p>
+
+              <HotelTable
+                columns={columns}
+                data={estadosFiltrados}
+                rowKey="ID_Estado_Habitacion"
+                emptyMessage={
+                  busqueda.trim() ? 'No se encontraron estados.' : 'No hay estados registrados.'
+                }
+              />
+            </>
+          )
+        )}
+      </HotelCard>
+
+      {/* CONFIRMACION PARA ELIMINAR */}
+
+      <HotelConfirm
+        visible={estadoEliminar !== null}
+        onClose={() => setEstadoEliminar(null)}
+        onConfirm={eliminarEstado}
+        loading={eliminando}
+        title="Eliminar estado de habitación"
+        message={`¿Seguro que deseas eliminar el estado "${estadoEliminar?.Nombre_Estado ?? ''}"?`}
+        confirmText="Eliminar"
+        cancelText="Cancelar"
+        color="danger"
+        icon={cilTrash}
+        confirmIcon={cilTrash}
+      >
+        Esta acción no se puede deshacer.
+      </HotelConfirm>
+
+      {/* RESULTADO DEL DELETE */}
+
+      <HotelResultModal resultado={resultado} onClose={() => setResultado(null)} />
     </>
   )
 }

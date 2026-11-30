@@ -1,148 +1,276 @@
 import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import {
-  CContainer,
-  CButton,
-  CTable,
-  CTableHead,
-  CTableBody,
-  CTableRow,
-  CTableHeaderCell,
-  CTableDataCell,
-  CModal,
-  CModalHeader,
-  CModalTitle,
-  CModalBody,
-  CModalFooter,
-  CAlert,
-  CBadge,
-} from '@coreui/react'
+
 import CIcon from '@coreui/icons-react'
-import * as icon from '@coreui/icons'
-import { getPaises } from '../../service/api'
+import { cilPlus, cilGlobeAlt, cilCompass, cilPencil, cilTrash } from '@coreui/icons'
+
+import {
+  HotelPageHeader,
+  HotelButton,
+  HotelCard,
+  HotelTable,
+  HotelSearch,
+  HotelConfirm,
+  HotelResultModal,
+  HotelAlert,
+  HotelLoader,
+  HotelPagination,
+  HotelBadge,
+} from '../../components/hotel'
+
+import { getTodosPaises, deletePais } from '../../service/api'
+
+// Cantidad de paises por pagina
+const PAISES_POR_PAGINA = 10
 
 const Paises = () => {
   const navigate = useNavigate()
+
   const [paises, setPaises] = useState([])
+  const [busqueda, setBusqueda] = useState('')
+  const [cargando, setCargando] = useState(true)
+  const [error, setError] = useState('')
+
+  // PAGINACION
+  const [pagina, setPagina] = useState(1)
+
+  // ELIMINAR: pais seleccionado (null = confirmacion cerrada)
   const [paisEliminar, setPaisEliminar] = useState(null)
-  const [mensaje, setMensaje] = useState(false)
+  const [eliminando, setEliminando] = useState(false)
+
+  // RESULTADO DEL DELETE: null = sin mostrar, { ok, mensaje } = mostrar modal
+  const [resultado, setResultado] = useState(null)
+
+  // OBTENER PAISES DESDE EL BACKEND (activos e inactivos)
+
+  const cargarPaises = () => {
+    getTodosPaises()
+      .then((res) => {
+        if (!res.ok) {
+          setError(res.mensaje)
+          return
+        }
+        setPaises(res.datos)
+      })
+      .catch(() => setError('No fue posible conectar con el servidor.'))
+      .finally(() => setCargando(false))
+  }
 
   useEffect(() => {
-    getPaises().then((res) => {
-      if (res.ok) {
-        setPaises(res.datos)
-      }
-      return
-    })
+    cargarPaises()
   }, [])
 
-  const deletePais = () => {
-    console.log('Mandando peticion de eliminacion', paisEliminar)
-    // Peticion para eliminar el pais
-    setPaisEliminar(null)
-    setMensaje(true)
-    setTimeout(() => setMensaje(false), 2000)
+  // ELIMINAR PAIS (en el backend solo lo desactiva: Estado = 0)
+
+  const eliminarPais = () => {
+    setEliminando(true)
+
+    deletePais(paisEliminar.ID_Pais)
+      // El backend responde { ok, mensaje } tanto si sale bien como si falla
+      .then((res) => {
+        setResultado({
+          ok: Boolean(res.ok),
+          mensaje: res.mensaje || (res.ok ? 'País eliminado.' : 'No fue posible eliminar.'),
+        })
+
+        // Si se elimino, se vuelve a pedir la lista para que aparezca como inactivo
+        if (res.ok) {
+          cargarPaises()
+        }
+      })
+      .catch(() => setResultado({ ok: false, mensaje: 'No fue posible conectar con el servidor.' }))
+      .finally(() => {
+        setEliminando(false)
+        setPaisEliminar(null)
+      })
   }
+
+  // BUSCADOR DE PAISES
+
+  const paisesFiltrados = paises.filter((p) =>
+    [p.Nombre_Pais, p.Nacionalidad, Number(p.Estado) === 1 ? 'Activo' : 'Inactivo']
+      .map((valor) => String(valor ?? ''))
+      .join(' ')
+      .toLowerCase()
+      .includes(busqueda.trim().toLowerCase()),
+  )
+
+  // PAGINACION: solo se muestran los paises de la pagina actual
+
+  const paisesPagina = paisesFiltrados.slice(
+    (pagina - 1) * PAISES_POR_PAGINA,
+    pagina * PAISES_POR_PAGINA,
+  )
+
+  // COLUMNAS DE LA TABLA
+
+  const columns = [
+    {
+      key: 'Nombre_Pais',
+      label: 'Nombre',
+      render: (p) => (
+        <>
+          <CIcon icon={cilGlobeAlt} className="me-2 text-body-secondary" />
+          <strong>{p.Nombre_Pais}</strong>
+        </>
+      ),
+    },
+    {
+      key: 'Nacionalidad',
+      label: 'Nacionalidad',
+      render: (p) => (
+        <>
+          <CIcon icon={cilCompass} className="me-2 text-body-secondary" />
+          {p.Nacionalidad}
+        </>
+      ),
+    },
+    {
+      key: 'Estado',
+      label: 'Estado',
+      render: (p) => (
+        <HotelBadge color={Number(p.Estado) === 1 ? 'success' : 'secondary'}>
+          {Number(p.Estado) === 1 ? 'Activo' : 'Inactivo'}
+        </HotelBadge>
+      ),
+    },
+    {
+      key: 'acciones',
+      label: 'Acciones',
+      className: 'text-center',
+      render: (p) => (
+        <div className="d-flex flex-wrap justify-content-center gap-2">
+          <HotelButton
+            color="primary"
+            size="sm"
+            variant="outline"
+            icon={cilPencil}
+            onClick={() => navigate(`/panel/paises/${p.ID_Pais}/editar`)}
+          >
+            Modificar
+          </HotelButton>
+
+          <HotelButton
+            color="danger"
+            size="sm"
+            variant="outline"
+            icon={cilTrash}
+            // Un pais inactivo ya esta "eliminado": para reactivarlo se usa Modificar
+            disabled={Number(p.Estado) !== 1}
+            onClick={() => setPaisEliminar(p)}
+          >
+            Eliminar
+          </HotelButton>
+        </div>
+      ),
+    },
+  ]
 
   return (
     <>
-      {mensaje && (
-        <CAlert color="danger" className="text-center shadow-sm">
-          ¡Pais eliminado con exito!
-        </CAlert>
-      )}
-      <h1>Gestion de los Paises</h1>
-      <CContainer className="mb-4">
-        <div className="d-flex justify-content-between align-items-center gap-3">
-          <p className="mb-0 flex-grow-1">
-            Aquí encontrarás todos los paises del sistema para poder gestionarlos
-          </p>
-          <CButton
+      {/* ENCABEZADO PRINCIPAL */}
+
+      <HotelPageHeader
+        title="CRUD de los países"
+        description="Aquí encontrarás todos los países del sistema para poder gestionarlos."
+        icon={cilGlobeAlt}
+        actions={
+          <HotelButton
             color="primary"
             variant="outline"
-            className="flex-shrink-0"
+            icon={cilPlus}
             onClick={() => navigate('/panel/paises/form')}
           >
-            <CIcon icon={icon.cilPlus} /> Crear Pais
-          </CButton>
+            Crear país
+          </HotelButton>
+        }
+      />
+
+      {/* MENSAJE DE ERROR */}
+
+      {error && (
+        <HotelAlert color="danger" title="Error de conexión" className="mb-4">
+          {error}
+        </HotelAlert>
+      )}
+
+      {/* TARJETA CON BUSCADOR Y TABLA */}
+
+      <HotelCard
+        title="Países"
+        subtitle="Solo los países activos se pueden asignar a los clientes"
+        className="mb-4"
+      >
+        <div className="mb-4">
+          <HotelSearch
+            value={busqueda}
+            placeholder="Buscar país..."
+            disabled={cargando || Boolean(error)}
+            onChange={(e) => {
+              setBusqueda(e.target.value)
+              setPagina(1)
+            }}
+            onClear={() => {
+              setBusqueda('')
+              setPagina(1)
+            }}
+          />
         </div>
-      </CContainer>
-      <hr />
-      <div className="bg-body rounded-3 shadow-sm p-3 mb-4">
-        <CTable hover responsive align="middle" className="mb-0">
-          <CTableHead>
-            <CTableRow>
-              <CTableHeaderCell>Nombre</CTableHeaderCell>
-              <CTableHeaderCell>Nacionalidad</CTableHeaderCell>
-              <CTableHeaderCell>Estado</CTableHeaderCell>
-              <CTableHeaderCell className="text-center">Acciones</CTableHeaderCell>
-            </CTableRow>
-          </CTableHead>
-          <CTableBody>
-            {paises.map((p) => (
-              <CTableRow key={p.ID_Pais}>
-                <CTableDataCell>
-                  <strong>{p.Nombre_Pais}</strong>
-                </CTableDataCell>
-                <CTableDataCell>
-                  <CIcon icon={icon.cilCompass} className="me-2" />
-                  {p.Nacionalidad}
-                </CTableDataCell>
-                <CTableDataCell className="text-body-secondary">
-                  {p.Estado == 1 ? (
-                    <CBadge color="success">Activo</CBadge>
-                  ) : (
-                    <CBadge color="danger">Inactivo</CBadge>
-                  )}
-                </CTableDataCell>
-                <CTableDataCell className="text-center text-nowrap">
-                  <CButton
-                    color="primary"
-                    size="sm"
-                    variant="outline"
-                    className="me-2"
-                    disabled
-                    onClick={() => navigate(`/panel/paises/${p.ID_Pais}/editar`)}
-                  >
-                    <CIcon icon={icon.cilReload} /> Modificar
-                  </CButton>
-                  <CButton
-                    color="danger"
-                    size="sm"
-                    variant="outline"
-                    disabled
-                    onClick={() => setPaisEliminar(p)}
-                  >
-                    <CIcon icon={icon.cilDelete} /> Eliminar
-                  </CButton>
-                </CTableDataCell>
-              </CTableRow>
-            ))}
-          </CTableBody>
-        </CTable>
-      </div>
-      <CModal
+
+        {/* INDICADOR DE CARGA */}
+
+        {cargando ? (
+          <HotelLoader message="Cargando países..." />
+        ) : (
+          !error && (
+            <>
+              <HotelTable
+                columns={columns}
+                data={paisesPagina}
+                rowKey="ID_Pais"
+                emptyMessage={
+                  busqueda.trim() ? 'No se encontraron países.' : 'No hay países registrados.'
+                }
+              />
+
+              {/* PAGINACION (ya muestra "Mostrando X - Y de N registros") */}
+
+              {paisesFiltrados.length > 0 && (
+                <HotelPagination
+                  currentPage={pagina}
+                  totalItems={paisesFiltrados.length}
+                  pageSize={PAISES_POR_PAGINA}
+                  onPageChange={setPagina}
+                  className="mt-3"
+                />
+              )}
+            </>
+          )
+        )}
+      </HotelCard>
+
+      {/* CONFIRMACION PARA ELIMINAR */}
+
+      <HotelConfirm
         visible={paisEliminar !== null}
         onClose={() => setPaisEliminar(null)}
-        alignment="center"
-        aria-labelledby="ModalEliminarPaisLabel"
+        onConfirm={eliminarPais}
+        loading={eliminando}
+        title="Eliminar país"
+        message={`¿Seguro que deseas eliminar el país "${paisEliminar?.Nombre_Pais ?? ''}"?`}
+        confirmText="Eliminar"
+        cancelText="Cancelar"
+        color="danger"
+        icon={cilTrash}
+        confirmIcon={cilTrash}
       >
-        <CModalHeader>
-          <CModalTitle id="ModalEliminarPaisLabel">Eliminar pais</CModalTitle>
-        </CModalHeader>
-        <CModalBody>
-          ¿Seguro que deseas eliminar el pais <strong>{paisEliminar?.Nombre_Pais}</strong>? Esta
-          acción no se puede deshacer.
-        </CModalBody>
-        <CModalFooter>
-          <CButton color="secondary" onClick={() => setPaisEliminar(null)}>
-            Cancelar
-          </CButton>
-          <CButton color="danger" onClick={deletePais}>
-            Eliminar
-          </CButton>
-        </CModalFooter>
-      </CModal>
+        El país quedará inactivo y ya no se podrá asignar a los clientes. Se puede reactivar desde
+        Modificar.
+      </HotelConfirm>
+
+      {/* RESULTADO DEL DELETE */}
+
+      <HotelResultModal resultado={resultado} onClose={() => setResultado(null)} />
     </>
   )
 }
