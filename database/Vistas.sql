@@ -1,5 +1,6 @@
--- Vistas de la base del hotel
+-- Vistas e índices de la base del hotel
 USE GranHotelElToro;
+
 -- Catálogo de habitaciones con su tipo, piso, tarifa, estado y comodidades.
 -- Sirve para administrar habitaciones, mostrar el catálogo al cliente y buscar disponibilidad.
 CREATE OR REPLACE VIEW v_catalogo_habitaciones AS
@@ -55,7 +56,7 @@ FROM Habitaciones h
     LEFT JOIN Reservaciones r ON r.ID_Reservacion = es.ID_Reservacion;
 
 
--- Reservaciones con huésped, habitación, noches, precio pactado, anticipo y estado en texto.
+-- Reservaciones con huésped, habitación, noches, monto y estado en texto.
 -- Sirve para que el cliente vea sus reservaciones y para las llegadas del día en recepción.
 CREATE OR REPLACE VIEW v_reservaciones_detalle AS
 SELECT
@@ -71,9 +72,8 @@ SELECT
     h.ID_Habitacion,
     h.Numero_Habitacion,
     t.Nombre_Tipo,
-    d.Precio_Noche,
-    DATEDIFF(r.Fecha_Salida_Esperada, r.Fecha_Entrada_Esperada) * d.Precio_Noche AS Monto_Hospedaje,
-    r.Monto_Anticipo,
+    t.Tarifa_Base,
+    DATEDIFF(r.Fecha_Salida_Esperada, r.Fecha_Entrada_Esperada) * t.Tarifa_Base AS Monto_Hospedaje,
     r.Estado,
     CASE r.Estado
         WHEN 1 THEN 'Confirmada'
@@ -88,7 +88,7 @@ FROM Reservaciones r
     INNER JOIN Tipos_Habitacion t ON t.ID_Tipo_Habitacion = h.ID_Tipo_Habitacion;
 
 
--- Estado de cuenta de las habitaciones ocupadas: hospedaje al precio pactado más consumos pendientes, menos el anticipo.
+-- Estado de cuenta de las habitaciones ocupadas: hospedaje hasta hoy más consumos sin facturar.
 -- Sirve para el check-out y la liquidación de la cuenta.
 CREATE OR REPLACE VIEW v_estado_cuenta AS
 SELECT
@@ -97,10 +97,7 @@ SELECT
     ROUND(b.Hospedaje * 0.04, 2) AS Impuesto_Turismo,
     b.Hospedaje + b.Consumos
         + ROUND((b.Hospedaje + b.Consumos) * 0.15, 2)
-        + ROUND(b.Hospedaje * 0.04, 2) AS Total_Estimado,
-    b.Hospedaje + b.Consumos
-        + ROUND((b.Hospedaje + b.Consumos) * 0.15, 2)
-        + ROUND(b.Hospedaje * 0.04, 2) - b.Monto_Anticipo AS Saldo_Pendiente
+        + ROUND(b.Hospedaje * 0.04, 2) AS Total_Estimado
 FROM (
     SELECT
         es.ID_Estancia,
@@ -109,21 +106,20 @@ FROM (
         CONCAT_WS(' ', hu.Primer_Nombre, hu.Primer_Apellido) AS Huesped,
         es.Fecha_Entrada,
         r.Fecha_Salida_Esperada,
-        d.Precio_Noche,
+        t.Tarifa_Base,
         GREATEST(DATEDIFF(CURDATE(), DATE(es.Fecha_Entrada)), 1) AS Noches_Devengadas,
-        GREATEST(DATEDIFF(CURDATE(), DATE(es.Fecha_Entrada)), 1) * d.Precio_Noche AS Hospedaje,
-        r.Monto_Anticipo,
+        GREATEST(DATEDIFF(CURDATE(), DATE(es.Fecha_Entrada)), 1) * t.Tarifa_Base AS Hospedaje,
         COALESCE(cs.Cantidad_Consumos, 0) AS Cantidad_Consumos,
         COALESCE(cs.Total_Consumos, 0) AS Consumos
     FROM Estancias es
         INNER JOIN Habitaciones h ON h.ID_Habitacion = es.ID_Habitacion
+        INNER JOIN Tipos_Habitacion t ON t.ID_Tipo_Habitacion = h.ID_Tipo_Habitacion
         INNER JOIN Huespedes hu ON hu.ID_Huesped = es.ID_Huesped
         INNER JOIN Reservaciones r ON r.ID_Reservacion = es.ID_Reservacion
-        INNER JOIN Detalle_Reservacion d ON d.ID_Reservacion = es.ID_Reservacion AND d.ID_Habitacion = es.ID_Habitacion
         LEFT JOIN (
             SELECT c.ID_Estancia, COUNT(*) AS Cantidad_Consumos, SUM(c.Total_Consumo) AS Total_Consumos
             FROM Consumos_Huesped c
-            WHERE c.Estado = 1
+            WHERE NOT EXISTS (SELECT 1 FROM Detalles_Factura d WHERE d.ID_Consumo = c.ID_Consumo)
             GROUP BY c.ID_Estancia
         ) cs ON cs.ID_Estancia = es.ID_Estancia
     WHERE es.Fecha_Salida IS NULL
@@ -136,9 +132,7 @@ CREATE OR REPLACE VIEW v_facturas_emitidas AS
 SELECT
     f.ID_Factura,
     f.Numero_Factura,
-    cai.Codigo_CAI,
-    cai.Fecha_Limite_Emision,
-    CONCAT(cai.Prefijo, LPAD(cai.Rango_Inicial, 8, '0'), ' al ', cai.Prefijo, LPAD(cai.Rango_Final, 8, '0')) AS Rango_Autorizado,
+    f.CAI,
     f.Fecha_Emision,
     f.RTN,
     hu.ID_Huesped,
@@ -149,8 +143,7 @@ SELECT
     es.Fecha_Salida,
     f.Subtotal,
     f.Descuentos,
-    f.Importe_Exento,
-    f.Importe_Gravado,
+    f.Subtotal - f.Descuentos AS Importe_Gravado,
     f.ISV,
     f.Impuesto_Turismo,
     f.Total,
@@ -160,7 +153,6 @@ SELECT
         INNER JOIN Metodos_Pago m ON m.ID_Metodo_Pago = dp.ID_Metodo_Pago
      WHERE pf.ID_Factura = f.ID_Factura) AS Metodos_Pago
 FROM Facturas_Fiscales f
-    INNER JOIN CAI_Facturacion cai ON cai.ID_CAI = f.ID_CAI
     INNER JOIN Estancias es ON es.ID_Estancia = f.ID_Estancia
     INNER JOIN Huespedes hu ON hu.ID_Huesped = es.ID_Huesped
     INNER JOIN Habitaciones h ON h.ID_Habitacion = es.ID_Habitacion;
@@ -207,24 +199,15 @@ FROM Facturas_Fiscales f
     INNER JOIN Detalles_Factura d ON d.ID_Factura = f.ID_Factura
 GROUP BY DATE_FORMAT(f.Fecha_Emision, '%Y-%m');
 
+-- Índices (se crean una sola vez)
 
--- Clientes con su estado de cuenta web (el estado del cliente está en Usuarios_Huesped).
--- Sirve para la pantalla de clientes y saber quién puede entrar al portal.
-CREATE OR REPLACE VIEW v_clientes AS
-SELECT
-    hu.ID_Huesped,
-    CONCAT_WS(' ', hu.Primer_Nombre, hu.Segundo_Nombre, hu.Primer_Apellido, hu.Segundo_Apellido) AS Cliente,
-    COALESCE(hu.DNI, hu.Pasaporte) AS Documento,
-    pa.Nombre_Pais AS Nacionalidad,
-    hu.Telefono,
-    hu.Correo,
-    u.Usuario,
-    CASE
-        WHEN u.ID_Usuario_Huesped IS NULL THEN 'Sin cuenta web'
-        WHEN u.Estado = 1 THEN 'Activo'
-        ELSE 'Inactivo'
-    END AS Estado_Cuenta,
-    (SELECT COUNT(*) FROM Estancias es WHERE es.ID_Huesped = hu.ID_Huesped AND es.Fecha_Salida IS NOT NULL) AS Estancias_Finalizadas
-FROM Huespedes hu
-    LEFT JOIN Paises pa ON pa.ID_Pais = hu.ID_Pais
-    LEFT JOIN Usuarios_Huesped u ON u.ID_Huesped = hu.ID_Huesped;
+-- Búsqueda de estancias por habitación y fechas
+CREATE INDEX IX_Estancias_Habitacion_Fechas ON Estancias (ID_Habitacion, Fecha_Entrada, Fecha_Salida);
+
+-- Revisar si las fechas de una reservación chocan con otra
+CREATE INDEX IX_Reservaciones_Fechas_Estado ON Reservaciones (Fecha_Entrada_Esperada, Fecha_Salida_Esperada, Estado);
+
+-- Buscar facturas por fecha
+CREATE INDEX IX_Facturas_Fecha_Emision ON Facturas_Fiscales (Fecha_Emision);
+
+
