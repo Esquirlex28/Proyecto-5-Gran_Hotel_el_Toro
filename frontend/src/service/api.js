@@ -25,6 +25,16 @@ const peticionPut = async (ruta, datos) => {
   return resultado.json()
 }
 
+const peticionPatch = async (ruta, datos) => {
+  const formatoPeticion = {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(datos),
+  }
+  const resultado = await fetch(`${API}${ruta}`, formatoPeticion)
+  return resultado.json()
+}
+
 const peticionDelete = async (ruta) => {
   const resultado = await fetch(`${API}${ruta}`, { method: 'DELETE' })
   return resultado.json()
@@ -36,6 +46,12 @@ export const getHabitacion = (id) => peticionGet(`/habitaciones/${id}`)
 export const postHabitacion = (peticion) => peticionPost('/habitaciones', peticion)
 export const putHabitacion = (id, peticion) => peticionPut(`/habitaciones/${id}`, peticion)
 export const deleteHabitacion = (id) => peticionDelete(`/habitaciones/${id}`)
+
+/* Rack de habitaciones (vista v_estado_habitaciones) */
+
+export const getHabitacionesEstado = () => peticionGet('/habitaciones/estado')
+export const patchEstadoHabitacion = (id, peticion) =>
+  peticionPatch(`/habitaciones/${id}/estado`, peticion)
 
 /* Paises */
 
@@ -114,3 +130,8 @@ export const deleteComodidadTipo = (id) => peticionDelete(`/tipohabitacioncomodi
 /* LoginEmpledo */
 
 export const postLoginEmpleado = (peticion) => peticionPost('/auth/empleados/login', peticion)
+
+/* Login y registro de clientes (landing) */
+
+export const postLoginCliente = (peticion) => peticionPost('/auth/clientes/login', peticion)
+export const postRegistroCliente = (peticion) => peticionPost('/auth/clientes/registro', peticion)

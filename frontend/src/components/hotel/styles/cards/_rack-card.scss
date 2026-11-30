@@ -6,18 +6,21 @@
   height: 100%;
   border: 2px solid var(--cui-secondary);
 
-  // Color del borde segun el estado de la habitacion
   @each $color in (primary, secondary, success, danger, warning, info) {
     &.hotel-rack-#{$color} {
       border-color: var(--cui-#{$color});
     }
   }
 
+  // Naranja (no existe en el tema de CoreUI)
+  &.hotel-rack-orange {
+    border-color: #fd7e14;
+  }
+
   &.hotel-rack-clickable {
     cursor: pointer;
   }
 
-  // Menos relleno que una card normal para que quepan varias por fila
   .hotel-rack-body {
     padding: 12px;
   }
@@ -32,7 +35,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  // Mismo estilo que .hotel-room-type, en una sola linea
   .hotel-rack-type {
     font-size: 0.7rem;
     font-weight: 600;
@@ -67,5 +69,22 @@
 
     font-size: 0.75rem;
     color: var(--cui-secondary-color);
+
+    div {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  .hotel-rack-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+
+    button {
+      width: 100%;
+    }
   }
 }

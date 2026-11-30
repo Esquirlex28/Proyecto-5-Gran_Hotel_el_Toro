@@ -3,6 +3,7 @@ import React from 'react'
 const Dashboard = React.lazy(() => import('./views/dashboard/Dashboard'))
 const Habitaciones = React.lazy(() => import('./views/habitaciones/Habitaciones'))
 const RackHabitaciones = React.lazy(() => import('./views/rackhabitaciones/RackHab'))
+const TableroLimpieza = React.lazy(() => import('./views/limpieza/TableroLimpieza'))
 const DetallesHabitacion = React.lazy(() => import('./views/habitaciones/DetallesHabitacion'))
 const FormHabitacion = React.lazy(() => import('./views/habitaciones/FormHabitacion'))
 const TipoHabitacion = React.lazy(() => import('./views/tipoHabitacion/TipoHabitacion'))
@@ -38,6 +39,9 @@ const routes = [
     name: 'Rack de Habitaciones',
     element: RackHabitaciones,
   },
+  // Gobernanta y limpieza
+  { path: '/panel/limpieza', exact: true, name: 'Tablero de Limpieza', element: TableroLimpieza },
+
   { path: '/panel/habitaciones', exact: true, name: 'Habitaciones', element: Habitaciones },
   { path: '/panel/habitaciones/:id', name: 'Detalles', element: DetallesHabitacion },
   { path: '/panel/habitaciones/form', name: 'Formulario', element: FormHabitacion },

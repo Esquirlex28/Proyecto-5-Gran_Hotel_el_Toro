@@ -16,7 +16,7 @@ import {
   cilStar,
 } from '@coreui/icons'
 
-import { obtenerImagenHabitacion } from './imagenesHabitacion'
+import { obtenerImagenHabitacion } from '../../utils/imagenesHabitacion'
 
 import { getHabitacion, deleteHabitacion } from '../../service/api'
 

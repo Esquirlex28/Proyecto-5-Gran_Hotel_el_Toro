@@ -21,3 +21,22 @@ export const obtenerSesion = () => {
 export const cerrarSesion = () => {
   localStorage.removeItem(CLAVE)
 }
+
+// SESION DEL CLIENTE (landing)
+// Se guarda con otra clave para que no se mezcle con la del empleado.
+//   { id_huesped, usuario, nombre_completo, correo, telefono, ... }
+
+const CLAVE_CLIENTE = 'cliente'
+
+export const guardarSesionCliente = (cliente) => {
+  localStorage.setItem(CLAVE_CLIENTE, JSON.stringify(cliente))
+}
+
+export const obtenerSesionCliente = () => {
+  const texto = localStorage.getItem(CLAVE_CLIENTE)
+  return texto ? JSON.parse(texto) : null
+}
+
+export const cerrarSesionCliente = () => {
+  localStorage.removeItem(CLAVE_CLIENTE)
+}

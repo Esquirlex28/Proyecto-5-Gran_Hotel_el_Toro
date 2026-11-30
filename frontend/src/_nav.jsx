@@ -3,6 +3,7 @@ import CIcon from '@coreui/icons-react'
 import {
   cilBed,
   cilBriefcase,
+  cilBrush,
   cilBuilding,
   cilContact,
   cilFlagAlt,
@@ -58,6 +59,13 @@ const _nav = [
     name: 'Rack de Habitaciones',
     to: '/panel/rackhabitaciones',
     icon: <CIcon icon={cilBed} customClassName="nav-icon" />,
+  },
+  { component: CNavTitle, name: 'Gobernanta y Limpieza' },
+  {
+    component: CNavItem,
+    name: 'Tablero de Limpieza',
+    to: '/panel/limpieza',
+    icon: <CIcon icon={cilBrush} customClassName="nav-icon" />,
   },
   { component: CNavTitle, name: 'Usuarios y Cuentas' },
   {

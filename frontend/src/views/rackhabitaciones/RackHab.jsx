@@ -1,9 +1,13 @@
 import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CRow, CCol } from '@coreui/react'
-import { cilPlus, cilBed } from '@coreui/icons'
+import { cilGrid } from '@coreui/icons'
 
-import { getHabitaciones } from '../../service/api'
+import {
+  getHabitacionesEstado,
+  getEstadosHabitacion,
+  patchEstadoHabitacion,
+} from '../../service/api'
 
 import {
   HotelPageHeader,
@@ -12,13 +16,15 @@ import {
   HotelEmpty,
   HotelLoader,
   HotelAlert,
-  HotelRoomCard,
   HotelSelect,
-  HotelPagination,
   HotelRackCard,
   HotelBadge,
+  HotelModal,
+  HotelResultModal,
 } from '../../components/hotel'
-import { colorEstado } from '../../components/hotel/HotelRackCard'
+import { colorRack } from '../../components/hotel/HotelRackCard'
+
+const formatearFecha = (fecha) => (fecha ? new Date(fecha).toLocaleDateString('es-HN') : '')
 
 const RackHabitaciones = () => {
   const navigate = useNavigate()
@@ -28,30 +34,39 @@ const RackHabitaciones = () => {
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
 
-  // FILTROS ('' = todos)
   const [filtroEstado, setFiltroEstado] = useState('')
   const [filtroTipo, setFiltroTipo] = useState('')
   const [filtroPiso, setFiltroPiso] = useState('')
 
-  // PAGINACION
-  const [pagina, setPagina] = useState(1)
+  const [estadosHabitacion, setEstadosHabitacion] = useState([])
+  const [seleccionada, setSeleccionada] = useState(null)
+  const [nuevoEstado, setNuevoEstado] = useState('')
+  const [guardando, setGuardando] = useState(false)
+  const [resultado, setResultado] = useState(null)
 
-  // OBTENER HABITACIONES DESDE EL BACKEND
-  useEffect(() => {
-    getHabitaciones()
+  const cargarHabitaciones = () => {
+    getHabitacionesEstado()
       .then((res) => {
         if (!res.ok) {
           setError(res.mensaje)
           return
         }
+        setError('')
         setHabitaciones(res.datos)
       })
       .catch(() => setError('No fue posible conectar con el servidor.'))
       .finally(() => setCargando(false))
-  }, [])
+  }
 
-  // OPCIONES DE LOS FILTROS
-  // Se sacan de las habitaciones cargadas, sin repetir y en orden alfabetico
+  useEffect(() => {
+    cargarHabitaciones()
+
+    getEstadosHabitacion()
+      .then((res) => {
+        if (res.ok) setEstadosHabitacion(res.datos)
+      })
+      .catch(() => {})
+  }, [])
 
   const valoresUnicos = (campo) => {
     const lista = []
@@ -70,22 +85,10 @@ const RackHabitaciones = () => {
   const tipos = valoresUnicos('Nombre_Tipo')
   const pisos = valoresUnicos('Nombre_Piso')
 
-  // BUSCADOR Y FILTROS
-  // El buscador revisa todos los datos de la tarjeta; los selects comparan el valor exacto
-
   const textoBusqueda = busqueda.trim().toLowerCase()
 
   const coincideBusqueda = (h) =>
-    [
-      h.Numero_Habitacion,
-      h.Nombre_Estado,
-      h.Nombre_Tipo,
-      h.Nombre_Piso,
-      h.Tipo_Vista,
-      h.Capacidad_Maxima,
-      h.Tarifa_Base,
-      h.Comodidades,
-    ]
+    [h.Numero_Habitacion, h.Nombre_Estado, h.Nombre_Tipo, h.Nombre_Piso, h.Huesped_Actual]
       .map((valor) => String(valor ?? ''))
       .join(' ')
       .toLowerCase()
@@ -99,51 +102,68 @@ const RackHabitaciones = () => {
       (!filtroPiso || h.Nombre_Piso === filtroPiso),
   )
 
-  // AGRUPAR POR PISO
-  // Solo se muestran los pisos que tienen habitaciones despues de aplicar los filtros
-
   const pisosConHabitaciones = pisos.filter((piso) =>
     habitacionesFiltradas.some((h) => h.Nombre_Piso === piso),
   )
 
   const hayFiltros = Boolean(busqueda.trim() || filtroEstado || filtroTipo || filtroPiso)
 
-  // Al cambiar cualquier filtro se regresa a la pagina 1 (ver los onChange de abajo)
-
   const limpiarFiltros = () => {
     setBusqueda('')
     setFiltroEstado('')
     setFiltroTipo('')
     setFiltroPiso('')
-    setPagina(1)
+  }
+
+  // El color de cada estado sale de la columna Color de la vista
+  const colorDeEstado = (estado) =>
+    colorRack(habitaciones.find((h) => h.Nombre_Estado === estado)?.Color)
+
+  const abrirModal = (h) => {
+    setSeleccionada(h)
+    setNuevoEstado(h.Nombre_Estado)
+  }
+
+  const cerrarModal = () => {
+    if (!guardando) setSeleccionada(null)
+  }
+
+  const guardarEstado = () => {
+    setGuardando(true)
+
+    patchEstadoHabitacion(seleccionada.ID_Habitacion, { Nombre_Estado: nuevoEstado })
+      .then((res) => {
+        setResultado({
+          ok: res.ok,
+          mensaje: res.ok
+            ? `La habitación ${seleccionada.Numero_Habitacion} ahora está "${nuevoEstado}".`
+            : res.mensaje,
+        })
+        if (res.ok) cargarHabitaciones()
+      })
+      .catch(() => setResultado({ ok: false, mensaje: 'No fue posible conectar con el servidor.' }))
+      .finally(() => {
+        setGuardando(false)
+        setSeleccionada(null)
+      })
   }
 
   return (
     <>
-      {/* ENCABEZADO DE LA PANTALLA */}
-
       <HotelPageHeader
-        title="CRUD de las habitaciones"
-        description="Aquí encontrarás las habitaciones registradas para poder gestionarlas."
-        icon={cilBed}
+        title="Rack de habitaciones"
+        description="Estado en tiempo real de cada habitación, organizado por piso. Toca una habitación para cambiar su estado."
+        icon={cilGrid}
       />
-
-      {/* BUSCADOR Y FILTROS */}
 
       <CRow className="g-3 mb-4 align-items-end">
         <CCol md={6} lg={3}>
           <HotelSearch
             value={busqueda}
-            placeholder="Buscar habitación..."
+            placeholder="Buscar habitación o huésped..."
             disabled={cargando || Boolean(error)}
-            onChange={(e) => {
-              setBusqueda(e.target.value)
-              setPagina(1)
-            }}
-            onClear={() => {
-              setBusqueda('')
-              setPagina(1)
-            }}
+            onChange={(e) => setBusqueda(e.target.value)}
+            onClear={() => setBusqueda('')}
           />
         </CCol>
 
@@ -151,10 +171,7 @@ const RackHabitaciones = () => {
           <HotelSelect
             value={filtroEstado}
             disabled={cargando || Boolean(error)}
-            onChange={(e) => {
-              setFiltroEstado(e.target.value)
-              setPagina(1)
-            }}
+            onChange={(e) => setFiltroEstado(e.target.value)}
           >
             <option value="">Todos los estados</option>
             {estados.map((estado) => (
@@ -169,10 +186,7 @@ const RackHabitaciones = () => {
           <HotelSelect
             value={filtroTipo}
             disabled={cargando || Boolean(error)}
-            onChange={(e) => {
-              setFiltroTipo(e.target.value)
-              setPagina(1)
-            }}
+            onChange={(e) => setFiltroTipo(e.target.value)}
           >
             <option value="">Todos los tipos</option>
             {tipos.map((tipo) => (
@@ -187,10 +201,7 @@ const RackHabitaciones = () => {
           <HotelSelect
             value={filtroPiso}
             disabled={cargando || Boolean(error)}
-            onChange={(e) => {
-              setFiltroPiso(e.target.value)
-              setPagina(1)
-            }}
+            onChange={(e) => setFiltroPiso(e.target.value)}
           >
             <option value="">Todos los pisos</option>
             {pisos.map((piso) => (
@@ -202,23 +213,17 @@ const RackHabitaciones = () => {
         </CCol>
       </CRow>
 
-      {/* MENSAJE DE ERROR */}
-
       {error && (
         <HotelAlert color="danger" title="Error de conexión" className="mb-4">
           {error}
         </HotelAlert>
       )}
 
-      {/* INDICADOR DE CARGA */}
-
       {cargando ? (
         <HotelLoader message="Cargando habitaciones..." />
       ) : (
         !error && (
           <>
-            {/* CANTIDAD DE HABITACIONES */}
-
             <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
               <span className="text-body-secondary">
                 {habitacionesFiltradas.length} de {habitaciones.length} habitaciones.
@@ -231,67 +236,60 @@ const RackHabitaciones = () => {
               )}
             </div>
 
-            {/* LEYENDA DE COLORES POR ESTADO */}
-
-            <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
+            <div className="d-flex flex-wrap align-items-center gap-2 mb-4">
               <span className="text-body-secondary small">Leyenda:</span>
 
               {estados.map((estado) => (
-                <HotelBadge key={estado} color={colorEstado(estado)}>
+                <HotelBadge key={estado} color={colorDeEstado(estado)}>
                   {estado} ({habitaciones.filter((h) => h.Nombre_Estado === estado).length})
                 </HotelBadge>
               ))}
             </div>
 
-            {/* LISTADO DE HABITACIONES */}
-
             {habitacionesFiltradas.length > 0 ? (
-              <>
-                {pisosConHabitaciones.map((piso) => {
-                  const habitacionesDelPiso = habitacionesFiltradas.filter(
-                    (h) => h.Nombre_Piso === piso,
-                  )
+              pisosConHabitaciones.map((piso) => {
+                const habitacionesDelPiso = habitacionesFiltradas.filter(
+                  (h) => h.Nombre_Piso === piso,
+                )
 
-                  return (
-                    <div key={piso} className="mb-4">
-                      {/* TITULO DEL PISO */}
+                return (
+                  <div key={piso} className="mb-4">
+                    <h5 className="mb-3">
+                      {piso}{' '}
+                      <span className="text-body-secondary fs-6 fw-normal">
+                        · {habitacionesDelPiso.length}{' '}
+                        {habitacionesDelPiso.length === 1 ? 'habitación' : 'habitaciones'}
+                      </span>
+                    </h5>
 
-                      <h5 className="mb-3">
-                        {piso}{' '}
-                        <span className="text-body-secondary fs-6 fw-normal">
-                          · {habitacionesDelPiso.length}{' '}
-                          {habitacionesDelPiso.length === 1 ? 'habitación' : 'habitaciones'}
-                        </span>
-                      </h5>
-
-                      {/* HABITACIONES DEL PISO */}
-
-                      <CRow
-                        xs={{ cols: 2 }}
-                        sm={{ cols: 3 }}
-                        md={{ cols: 4 }}
-                        lg={{ cols: 6 }}
-                        xl={{ cols: 8 }}
-                        className="g-3"
-                      >
-                        {habitacionesDelPiso.map((h) => (
-                          <CCol key={h.ID_Habitacion}>
-                            <HotelRackCard
-                              habitacion={{
-                                numero: h.Numero_Habitacion,
-                                tipo: h.Nombre_Tipo,
-                                capacidad: h.Capacidad_Maxima,
-                                estado: h.Nombre_Estado,
-                              }}
-                              onClick={() => navigate(`/panel/habitaciones/${h.ID_Habitacion}`)}
-                            />
-                          </CCol>
-                        ))}
-                      </CRow>
-                    </div>
-                  )
-                })}
-              </>
+                    <CRow
+                      xs={{ cols: 2 }}
+                      sm={{ cols: 3 }}
+                      md={{ cols: 4 }}
+                      lg={{ cols: 6 }}
+                      xl={{ cols: 8 }}
+                      className="g-3"
+                    >
+                      {habitacionesDelPiso.map((h) => (
+                        <CCol key={h.ID_Habitacion}>
+                          <HotelRackCard
+                            habitacion={{
+                              numero: h.Numero_Habitacion,
+                              tipo: h.Nombre_Tipo,
+                              estado: h.Nombre_Estado,
+                              color: h.Color,
+                              huesped: h.Huesped_Actual,
+                              personas: h.Personas,
+                              salida: formatearFecha(h.Fecha_Salida_Esperada),
+                            }}
+                            onClick={() => abrirModal(h)}
+                          />
+                        </CCol>
+                      ))}
+                    </CRow>
+                  </div>
+                )
+              })
             ) : (
               /* ESTADO VACIO */
 
@@ -301,16 +299,15 @@ const RackHabitaciones = () => {
                 }
                 description={
                   hayFiltros
-                    ? 'Intente con otro número, estado, tipo o piso.'
-                    : 'Agregue una habitación para comenzar.'
+                    ? 'Intente con otro número, huésped, estado, tipo o piso.'
+                    : 'Registre habitaciones para verlas en el rack.'
                 }
-                actionText={hayFiltros ? 'Limpiar filtros' : 'Crear habitación'}
-                actionIcon={hayFiltros ? undefined : cilPlus}
+                actionText={hayFiltros ? 'Limpiar filtros' : 'Ir a habitaciones'}
                 onAction={() => {
                   if (hayFiltros) {
                     limpiarFiltros()
                   } else {
-                    navigate('/panel/habitaciones/form')
+                    navigate('/panel/habitaciones')
                   }
                 }}
               />
@@ -318,6 +315,65 @@ const RackHabitaciones = () => {
           </>
         )
       )}
+
+      <HotelModal
+        visible={seleccionada !== null}
+        onClose={cerrarModal}
+        title={`Habitación ${seleccionada?.Numero_Habitacion ?? ''}`}
+        subtitle={`${seleccionada?.Nombre_Tipo ?? ''} · ${seleccionada?.Nombre_Piso ?? ''}`}
+        footer={
+          <>
+            <HotelButton
+              color="secondary"
+              variant="outline"
+              disabled={guardando}
+              onClick={() => navigate(`/panel/habitaciones/${seleccionada?.ID_Habitacion}`)}
+            >
+              Ver detalles
+            </HotelButton>
+
+            <HotelButton
+              color="primary"
+              disabled={guardando || nuevoEstado === seleccionada?.Nombre_Estado}
+              onClick={guardarEstado}
+            >
+              {guardando ? 'Guardando...' : 'Cambiar estado'}
+            </HotelButton>
+          </>
+        }
+      >
+        {seleccionada?.Huesped_Actual && (
+          <div className="mb-3">
+            <div>
+              <strong>Huésped:</strong> {seleccionada.Huesped_Actual}
+            </div>
+            <div>
+              <strong>Personas:</strong> {seleccionada.Personas}
+            </div>
+            <div>
+              <strong>Entrada:</strong> {formatearFecha(seleccionada.Fecha_Entrada)}
+            </div>
+            <div>
+              <strong>Salida esperada:</strong> {formatearFecha(seleccionada.Fecha_Salida_Esperada)}
+            </div>
+          </div>
+        )}
+
+        <HotelSelect
+          label="Estado de la habitación"
+          value={nuevoEstado}
+          disabled={guardando}
+          onChange={(e) => setNuevoEstado(e.target.value)}
+        >
+          {estadosHabitacion.map((e) => (
+            <option key={e.ID_Estado_Habitacion} value={e.Nombre_Estado}>
+              {e.Nombre_Estado}
+            </option>
+          ))}
+        </HotelSelect>
+      </HotelModal>
+
+      <HotelResultModal resultado={resultado} onClose={() => setResultado(null)} />
     </>
   )
 }

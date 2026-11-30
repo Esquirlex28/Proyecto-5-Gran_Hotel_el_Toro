@@ -16,26 +16,10 @@ import {
   HotelSelect,
   HotelPagination,
 } from '../../components/hotel'
+import { obtenerImagenHabitacion } from '../../utils/imagenesHabitacion'
 
 // Cantidad de tarjetas por pagina (multiplo de 2 porque la cuadricula es de 2 columnas)
 const HABITACIONES_POR_PAGINA = 6
-
-import habitacion1 from './../../assets/images/habitacion-1.jpg'
-import habitacion2 from './../../assets/images/habitacion-2.jpg'
-import habitacion3 from './../../assets/images/habitacion-3.jpg'
-import habitacion4 from './../../assets/images/habitacion-4.jpg'
-import habitacion5 from './../../assets/images/habitacion-5.jpg'
-import habitacion6 from './../../assets/images/habitacion-6.jpg'
-
-// Imagen que corresponde a cada tipo de habitación
-const imagenesPorTipo = {
-  'Sencilla Deluxe': habitacion1,
-  'Doble Deluxe': habitacion2,
-  'Junior Suite': habitacion3,
-  'Suite Ejecutiva': habitacion4,
-  Familiar: habitacion5,
-  'Suite Presidencial': habitacion6,
-}
 
 const Habitaciones = () => {
   const navigate = useNavigate()
@@ -275,7 +259,7 @@ const Habitaciones = () => {
                           capacidad: h.Capacidad_Maxima,
                           precio: h.Tarifa_Base,
                           estado: h.Nombre_Estado,
-                          imagen: h.Nombre_Tipo ? imagenesPorTipo[h.Nombre_Tipo] : habitacion1,
+                          imagen: obtenerImagenHabitacion(h.Nombre_Tipo),
                           servicios: h.Comodidades ? h.Comodidades.split(',') : [],
                         }}
                         onView={() => navigate(`/panel/habitaciones/${h.ID_Habitacion}`)}

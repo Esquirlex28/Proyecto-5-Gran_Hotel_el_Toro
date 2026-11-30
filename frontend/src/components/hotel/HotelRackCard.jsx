@@ -5,63 +5,56 @@ import HotelBadge from './HotelBadge'
 
 import './hotel.scss'
 
-// Tarjeta compacta para el rack de habitaciones.
-// Sigue el estilo de HotelRoomCard (sin imagen) y el borde toma el color del estado.
-
-// Se busca la palabra clave dentro del estado (ej. "En limpieza" -> limpieza)
-const coloresEstado = [
-  ['disponible', 'success'],
-  ['ocupada', 'info'],
-  ['reservada', 'warning'],
-  ['mantenimiento', 'danger'],
-  ['limpieza', 'warning'],
-]
-
-// Devuelve el color de un estado (tambien lo usa la leyenda del rack)
-export const colorEstado = (estado) => {
-  const estadoActual = String(estado ?? '').toLowerCase()
-  const encontrado = coloresEstado.find(([palabra]) => estadoActual.includes(palabra))
-
-  return encontrado ? encontrado[1] : 'secondary'
+// La vista v_estado_habitaciones devuelve el color en texto (columna Color).
+// Aqui se traduce al color del tema que usan el borde y el badge.
+const coloresRack = {
+  Verde: 'success',
+  Azul: 'info',
+  Amarillo: 'warning',
+  Naranja: 'orange',
+  Rojo: 'danger',
+  Gris: 'secondary',
 }
 
-const HotelRackCard = ({ habitacion = {}, onClick, className = '' }) => {
-  const { numero, estado, tipo, piso, capacidad } = habitacion
+export const colorRack = (color) => coloresRack[color] || 'secondary'
 
-  const color = colorEstado(estado)
+const HotelRackCard = ({ habitacion = {}, onClick, children, className = '' }) => {
+  const { numero, estado, tipo, color, huesped, personas, salida } = habitacion
+
+  const colorTema = colorRack(color)
 
   return (
     <HotelCard
-      className={`hotel-rack-card hotel-rack-${color} ${onClick ? 'hotel-rack-clickable' : ''} ${className}`}
+      className={`hotel-rack-card hotel-rack-${colorTema} ${onClick ? 'hotel-rack-clickable' : ''} ${className}`}
       bodyClassName="hotel-rack-body"
       hoverable={Boolean(onClick)}
       onClick={onClick ? () => onClick(habitacion) : undefined}
     >
-      {/* NUMERO Y TIPO */}
-
       <h5 className="hotel-rack-title">{numero ?? '—'}</h5>
 
       <div className="hotel-rack-type" title={tipo}>
         {tipo || 'Habitación'}
       </div>
 
-      {/* ESTADO */}
-
-      <HotelBadge color={color} className="hotel-rack-badge">
+      <HotelBadge color={colorTema} className="hotel-rack-badge">
         {estado || 'Sin estado'}
       </HotelBadge>
 
-      {/* DATOS BASICOS */}
+      {huesped && (
+        <div className="hotel-rack-details">
+          <div title={huesped}>{huesped}</div>
 
-      <div className="hotel-rack-details">
-        {piso && <div>{piso}</div>}
+          {personas != null && (
+            <div>
+              {personas} {Number(personas) === 1 ? 'persona' : 'personas'}
+            </div>
+          )}
 
-        {capacidad != null && (
-          <div>
-            {capacidad} {Number(capacidad) === 1 ? 'huésped' : 'huéspedes'}
-          </div>
-        )}
-      </div>
+          {salida && <div>Sale: {salida}</div>}
+        </div>
+      )}
+
+      {children && <div className="hotel-rack-actions">{children}</div>}
     </HotelCard>
   )
 }

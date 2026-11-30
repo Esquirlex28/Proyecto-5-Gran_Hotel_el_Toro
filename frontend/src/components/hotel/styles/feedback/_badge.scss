@@ -38,4 +38,11 @@
       border-color: var(--cui-#{$color}-border-subtle);
     }
   }
+
+  // Naranja (no existe en el tema de CoreUI). Lo usa el rack para Sucia / En limpieza
+  &.hotel-badge-orange {
+    background-color: rgba(253, 126, 20, 0.15);
+    color: #fd7e14;
+    border-color: rgba(253, 126, 20, 0.4);
+  }
 }
