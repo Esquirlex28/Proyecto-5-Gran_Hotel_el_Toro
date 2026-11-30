@@ -29,6 +29,12 @@ app.use('/api/pisos', require('./routes/pisos.routes'));
 app.use('/api/estadoshabitacion', require('./routes/estadoshabitacion.routes'));
 app.use('/api/comodidades', require('./routes/comodidades.routes'));
 app.use('/api/tipohabitacioncomodidades', require('./routes/tipohabitacioncomodidades.routes'));
+app.use('/api/metodospago', require('./routes/metodospago.routes'));
+app.use('/api/tarjetas', require('./routes/tarjetas.routes'));
+app.use('/api/estancias', require('./routes/estancias.routes'));
+app.use('/api/acompanantes', require('./routes/acompanantes.routes'));
+app.use('/api/consumos', require('./routes/consumos.routes'));
+app.use('/api/facturas', require('./routes/facturas.routes'));
 
 // --- ENCENDIDO DEL SERVIDOR ---
 app.listen(PORT, () => {

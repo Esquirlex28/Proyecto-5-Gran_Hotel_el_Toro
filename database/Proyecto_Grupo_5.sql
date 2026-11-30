@@ -210,15 +210,17 @@ CREATE TABLE Estancias (
 CREATE TABLE Acompañantes (
 	ID_Acompañante INT AUTO_INCREMENT PRIMARY KEY,
     ID_Estancia INT NOT NULL,
-    DNI VARCHAR(14) NULL UNIQUE,
-	Pasaporte VARCHAR(30) NULL UNIQUE,
+    DNI VARCHAR(14) NULL,
+	Pasaporte VARCHAR(30) NULL,
 	Primer_Nombre VARCHAR(100) NOT NULL,
     Segundo_Nombre VARCHAR(100),
     Primer_Apellido VARCHAR(100) NOT NULL,
     Segundo_Apellido VARCHAR(100),
     FechaNacimiento DATE NOT NULL,
     Sexo INT NOT NULL,
-    CONSTRAINT FK_Acompañante_Estancia FOREIGN KEY (ID_Estancia) REFERENCES Estancias(ID_Estancia)
+    CONSTRAINT FK_Acompañante_Estancia FOREIGN KEY (ID_Estancia) REFERENCES Estancias(ID_Estancia),
+    CONSTRAINT CK_Sexo_Valido CHECK (Sexo IN (1, 2)), -- 1: Masculino, 2: Femenino
+    CONSTRAINT CK_Ano_Valido CHECK (YEAR(FechaNacimiento) >= 1900 AND YEAR(FechaNacimiento) <= YEAR(CURDATE()))
 )ENGINE=InnoDB;
 
 CREATE TABLE Consumos_Huesped (
@@ -251,7 +253,6 @@ CREATE TABLE Facturas_Fiscales (
     Subtotal DECIMAL(10,2) NOT NULL,
     Descuentos DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     ISV DECIMAL(10,2) NOT NULL,
-    Impuesto_Turismo DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     Total DECIMAL(10,2) NOT NULL,
     CONSTRAINT FK_Factura_Estancia FOREIGN KEY (ID_Estancia) REFERENCES Estancias(ID_Estancia),
     CONSTRAINT CK_Factura_Montos CHECK (
@@ -303,7 +304,8 @@ CREATE TABLE Tarjetas_Pago (
     Año_Expiracion INT NOT NULL,
     Banco_Emisor VARCHAR(100) NOT NULL,
     Token_Pasarela VARCHAR(250) NOT NULL,
-    CONSTRAINT CK_Mes_Expiracion CHECK (Mes_Expiracion BETWEEN 1 AND 12)
+    CONSTRAINT CK_Mes_Expiracion CHECK (Mes_Expiracion BETWEEN 1 AND 12),
+    CONSTRAINT CK_Mes_Ano_Validos CHECK (Año_Expiracion * 100 + Mes_Expiracion >= YEAR(CURDATE()) * 100 + MONTH(CURDATE()))
 ) ENGINE=InnoDB;
 
 CREATE TABLE Pagos_Factura (
