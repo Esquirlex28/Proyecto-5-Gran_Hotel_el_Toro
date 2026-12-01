@@ -134,9 +134,9 @@ SELECT Numero_Factura FROM Facturas_Fiscales ORDER BY ID_Factura DESC LIMIT 1;
 -- Cerrar la estancia
 UPDATE Estancias SET Fecha_Salida = NOW() WHERE ID_Estancia = ?;
 
--- Factura. Impuestos = ISV + Impuesto_Turismo
-INSERT INTO Facturas_Fiscales (ID_Estancia, CAI, Numero_Factura, RTN, Subtotal, Descuentos, ISV, Impuesto_Turismo, Impuestos, Total)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+-- Factura. Total = Subtotal - Descuentos + ISV + Impuesto_Turismo
+INSERT INTO Facturas_Fiscales (ID_Estancia, CAI, Numero_Factura, RTN, Subtotal, Descuentos, ISV, Impuesto_Turismo, Total)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 -- Linea de alojamiento
 INSERT INTO Detalles_Factura (ID_Factura, ID_Estancia, Tipo_Concepto, Descripcion, Cantidad, Precio_Unitario, Subtotal, Descuentos, ISV, Impuesto_Turismo, Total)
