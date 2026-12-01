@@ -112,8 +112,38 @@ const eliminarMetodoPago = async (req, res) => {
 
         res.json({ ok: true, mensaje: 'Método de pago eliminado correctamente' });
     } catch (error) {
+        if (error.code === 'ER_ROW_IS_REFERENCED_2') {
+          return res.status(400).json({
+            ok: false,
+            mensaje: 'No se puede eliminar el método de pago porque ya tiene pagos registrados'
+          });
+        }
         res.status(500).json({ ok: false, mensaje: 'Error al eliminar método de pago', error: error.message });
     }
+};
+
+const cambiarEstadoMetodoPago = async (req, res) => {
+  const { id } = req.params;
+  const { Estado } = req.body;
+
+  if (![0, 1].includes(Number(Estado))) {
+    return res.status(400).json({ ok: false, mensaje: 'El Estado debe ser 1 (Activo) o 0 (Inactivo)' });
+  }
+
+  try {
+    const [resultado] = await pool.query(
+      'UPDATE Metodos_Pago SET Estado = ? WHERE ID_Metodo_Pago = ?',
+      [Number(Estado), id]
+    );
+
+    if (resultado.affectedRows === 0) {
+      return res.status(404).json({ ok: false, mensaje: 'Método de pago no encontrado' });
+    }
+
+    res.json({ ok: true, mensaje: 'Estado del método de pago actualizado correctamente' });
+  } catch (error) {
+    res.status(500).json({ ok: false, mensaje: 'Error al cambiar el estado del método de pago', error: error.message });
+  }
 };
 
 module.exports = {
@@ -121,5 +151,6 @@ module.exports = {
   obtenerMetodoPagoById,
   registrarMetodoPago,
   actualizarMetodoPago,
-  eliminarMetodoPago
+  eliminarMetodoPago,
+  cambiarEstadoMetodoPago
 };
