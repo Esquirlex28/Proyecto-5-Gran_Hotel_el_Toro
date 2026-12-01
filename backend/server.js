@@ -31,11 +31,13 @@ app.use('/api/comodidades', require('./routes/comodidades.routes'));
 app.use('/api/tipohabitacioncomodidades', require('./routes/tipohabitacioncomodidades.routes'));
 app.use('/api/reservaciones', require('./routes/reservaciones.routes'));
 app.use('/api/metodospago', require('./routes/metodospago.routes'));
-app.use('/api/tarjetas', require('./routes/tarjetas.routes'));
 app.use('/api/estancias', require('./routes/estancias.routes'));
 app.use('/api/acompanantes', require('./routes/acompanantes.routes'));
 app.use('/api/consumos', require('./routes/consumos.routes'));
 app.use('/api/facturas', require('./routes/facturas.routes'));
+app.use('/api/tarjetas', require('./routes/tarjetas.routes'));
+app.use('/api/correlativossar', require('./routes/correlativossar.routes'));
+app.use('/api/pagos', require('./routes/pagos.routes'));
 
 // --- ENCENDIDO DEL SERVIDOR ---
 app.listen(PORT, () => {
