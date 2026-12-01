@@ -38,22 +38,16 @@ const crearTipoHabitacion = async (req, res) => {
     ) {
       return res.status(400).json({ ok: false, mensaje: "Todos los campos son obligatorios" });
     }
-  
+
     if (!(Capacidad_Maxima > 0) || !(Tarifa_Base > 0)) {
       return res.status(400).json({ ok: false, mensaje: "Capacidad y tarifa base deben ser mayores a 0" });
     }
-  
-    if (Number(Tarifa_Temporada_Alta) < Number(Tarifa_Base)) {
+
+    if (!(Number(Tarifa_Temporada_Alta) >= Number(Tarifa_Base))) {
       return res.status(400).json({
         ok: false,
-        mensaje: "La tarifa de temporada alta no puede ser menor a la tarifa base"
+        mensaje: "La tarifa de temporada alta no puede ser menor a la tarifa base",
       });
-    }
-
-    if (!(Tarifa_Base > 0)) {
-      return res
-        .status(400)
-        .json({ ok: false, mensaje: "La tarifa base debe ser mayor a 0" });
     }
 
     const [resultado] = await pool.query(
@@ -76,6 +70,12 @@ const crearTipoHabitacion = async (req, res) => {
         return res
           .status(400)
           .json({ ok: false, mensaje: "La tarifa base debe ser mayor a 0" });
+      }
+      if (error.sqlMessage?.includes("CK_Tarifa_Temporada_Valida")) {
+        return res.status(400).json({
+          ok: false,
+          mensaje: "La tarifa de temporada alta no puede ser menor a la tarifa base",
+        });
       }
     }
     manejoErroresDB(res, error);
@@ -108,6 +108,13 @@ const editarTipoHabitacion = async (req, res) => {
         .json({ ok: false, mensaje: "La tarifa base debe ser mayor a 0" });
     }
 
+    if (!(Number(Tarifa_Temporada_Alta) >= Number(Tarifa_Base))) {
+      return res.status(400).json({
+        ok: false,
+        mensaje: "La tarifa de temporada alta no puede ser menor a la tarifa base",
+      });
+    }
+
     const [resultado] = await pool.query(
       "UPDATE Tipos_Habitacion SET Nombre_Tipo = ?, Capacidad_Maxima = ?, Tarifa_Base = ?, Tarifa_Temporada_Alta = ? WHERE ID_Tipo_Habitacion = ?",
       [Nombre_Tipo.trim(), Capacidad_Maxima, Tarifa_Base, Tarifa_Temporada_Alta, req.params.id],
@@ -132,6 +139,12 @@ const editarTipoHabitacion = async (req, res) => {
         return res
           .status(400)
           .json({ ok: false, mensaje: "La tarifa base debe ser mayor a 0" });
+      }
+      if (error.sqlMessage?.includes("CK_Tarifa_Temporada_Valida")) {
+        return res.status(400).json({
+          ok: false,
+          mensaje: "La tarifa de temporada alta no puede ser menor a la tarifa base",
+        });
       }
     }
     manejoErroresDB(res, error);

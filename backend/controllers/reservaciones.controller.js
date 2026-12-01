@@ -66,6 +66,7 @@ const crearReservacion = async (req, res) => {
       Fecha_Entrada_Esperada: entrada,
       Fecha_Salida_Esperada: salida,
       habitaciones,
+      Monto_Anticipo = 0,
     } = req.body;
 
     if (
@@ -96,8 +97,13 @@ const crearReservacion = async (req, res) => {
     const hoy = new Date().toLocaleDateString("en-CA", {
       timeZone: "America/Tegucigalpa",
     });
+
     if (entrada < hoy || salida <= entrada) {
       return res.status(400).json({ ok: false, mensaje: "Fechas no válidas" });
+    }
+
+    if (!(Number(Monto_Anticipo) >= 0)) {
+      return res.status(400).json({ ok: false, mensaje: "Anticipo no válido" });
     }
 
     conexion = await pool.getConnection();
@@ -152,9 +158,9 @@ const crearReservacion = async (req, res) => {
     const temporal = Date.now().toString();
     const [resultado] = await conexion.query(
       `INSERT INTO Reservaciones
-       (Codigo_Reservacion, ID_Huesped, Fecha_Entrada_Esperada, Fecha_Salida_Esperada)
-       VALUES (?, ?, ?, ?)`,
-      [temporal, ID_Huesped, entrada, salida],
+       (Codigo_Reservacion, ID_Huesped, Fecha_Entrada_Esperada, Fecha_Salida_Esperada, Monto_Anticipo)
+       VALUES (?, ?, ?, ?, ?)`,
+      [temporal, ID_Huesped, entrada, salida, Number(Monto_Anticipo)],
     );
 
     const idReservacion = resultado.insertId;
@@ -172,6 +178,16 @@ const crearReservacion = async (req, res) => {
       );
     }
 
+    if (entrada === hoy) {
+      await conexion.query(
+        `UPDATE Habitaciones
+        SET ID_Estado_Habitacion = (SELECT ID_Estado_Habitacion FROM Estados_Habitacion WHERE Nombre_Estado = 'Reservada')
+        WHERE ID_Habitacion IN (?)
+        AND ID_Estado_Habitacion = (SELECT ID_Estado_Habitacion FROM Estados_Habitacion WHERE Nombre_Estado = 'Disponible')`,
+        [ids],
+      );
+    }
+
     await conexion.commit();
     return res.status(201).json({
       ok: true,
@@ -180,6 +196,43 @@ const crearReservacion = async (req, res) => {
     });
   } catch (error) {
     if (conexion) await conexion.rollback();
+    if (error.code === "ER_DUP_ENTRY") {
+      return res.status(409).json({
+        ok: false,
+        mensaje: "Ya existe una reservación con ese código",
+      });
+    }
+    if (error.code === "ER_CHECK_CONSTRAINT_VIOLATED") {
+      if (error.sqlMessage?.includes("CK_Reservacion_Anticipo")) {
+        return res
+          .status(400)
+          .json({ ok: false, mensaje: "Anticipo no válido" });
+      }
+      if (error.sqlMessage?.includes("CK_Reservacion_Fechas")) {
+        return res.status(400).json({
+          ok: false,
+          mensaje:
+            "La entrada no puede ser anterior a la emisión y la salida debe ser posterior a la entrada",
+        });
+      }
+    }
+    if (error.code === "ER_NO_REFERENCED_ROW_2") {
+      if (error.sqlMessage?.includes("FK_Reservacion_Huesped")) {
+        return res
+          .status(400)
+          .json({ ok: false, mensaje: "El huésped indicado no existe" });
+      }
+      if (error.sqlMessage?.includes("FK_Detalle_Habitacion")) {
+        return res
+          .status(400)
+          .json({ ok: false, mensaje: "La habitación indicada no existe" });
+      }
+      if (error.sqlMessage?.includes("FK_Detalle_Reserva")) {
+        return res
+          .status(400)
+          .json({ ok: false, mensaje: "La reservación indicada no existe" });
+      }
+    }
     manejoErroresDB(res, error);
   } finally {
     if (conexion) conexion.release();
@@ -211,15 +264,16 @@ const habitacionesLibresEntreFechasYCapacidad = async (req, res) => {
         .json({ ok: false, mensaje: "Capacidad no válida" });
     }
     const sql = `
-  SELECT h.ID_Habitacion, h.Numero_Habitacion, t.Nombre_Tipo,t.Capacidad_Maxima, t.Tarifa_Base
+  SELECT h.ID_Habitacion, h.Numero_Habitacion, t.Nombre_Tipo, t.Capacidad_Maxima, t.Tarifa_Base, t.Tarifa_Temporada_Alta
   FROM Habitaciones AS h INNER JOIN Tipos_Habitacion AS t ON t.ID_Tipo_Habitacion = h.ID_Tipo_Habitacion
   INNER JOIN Estados_Habitacion AS e ON e.ID_Estado_Habitacion = h.ID_Estado_Habitacion
-  WHERE NOT (e.Nombre_Estado = 'Mantenimiento' AND ? = CURDATE()) AND t.Capacidad_Maxima >= ? 
+  WHERE NOT (e.Nombre_Estado = 'Mantenimiento' AND ? = ?) AND t.Capacidad_Maxima >= ? 
   AND h.ID_Habitacion NOT IN ( SELECT d.ID_Habitacion FROM Detalle_Reservacion AS d INNER JOIN Reservaciones AS r ON r.ID_Reservacion = d.ID_Reservacion
    WHERE r.Estado IN (1, 2)  AND r.Fecha_Entrada_Esperada < ? AND r.Fecha_Salida_Esperada > ?)
 `;
     const [habitaciones] = await pool.query(sql, [
       entrada,
+      hoy,
       capacidad,
       salida,
       entrada,
@@ -243,22 +297,49 @@ const cancelarReservacion = async (req, res) => {
 
     const [resultado] = await pool.query(
       "UPDATE Reservaciones SET Estado = 4 WHERE Estado = 1 AND ID_Reservacion = ?",
-      [id]
+      [id],
     );
 
     if (resultado.affectedRows === 0) {
       const [filas] = await pool.query(
         "SELECT * FROM Reservaciones WHERE ID_Reservacion = ?",
-        [id]
+        [id],
       );
 
       if (filas.length === 0) {
-        return res.status(404).json({ ok: false, mensaje: "Reservación no encontrada" });
+        return res
+          .status(404)
+          .json({ ok: false, mensaje: "Reservación no encontrada" });
       }
-      return res.status(409).json({ ok: false, mensaje: "Solo se pueden cancelar reservaciones confirmadas" });
+      return res.status(409).json({
+        ok: false,
+        mensaje: "Solo se pueden cancelar reservaciones confirmadas",
+      });
     }
 
-    return res.status(200).json({ ok: true, mensaje: "Reservación cancelada" });
+  await pool.query(
+  `UPDATE Habitaciones h
+   INNER JOIN Detalle_Reservacion dr ON dr.ID_Habitacion = h.ID_Habitacion
+   SET h.ID_Estado_Habitacion = (SELECT ID_Estado_Habitacion FROM Estados_Habitacion WHERE Nombre_Estado = 'Disponible')
+   WHERE dr.ID_Reservacion = ?
+     AND h.ID_Estado_Habitacion = (SELECT ID_Estado_Habitacion FROM Estados_Habitacion WHERE Nombre_Estado = 'Reservada')`,
+  [id],
+);
+
+    const [reservacion] = await pool.query(
+      "SELECT Monto_Anticipo FROM Reservaciones WHERE ID_Reservacion = ?",
+      [id],
+    );
+    const anticipo = Number(reservacion[0].Monto_Anticipo);
+
+    return res.status(200).json({
+      ok: true,
+      mensaje:
+        anticipo > 0
+          ? `Reservación cancelada. Se le reembolsará su anticipo de L ${anticipo.toFixed(2)}`
+          : "Reservación cancelada",
+      data: { reembolsoPendiente: anticipo },
+    });
   } catch (error) {
     manejoErroresDB(res, error);
   }
@@ -275,8 +356,33 @@ const eliminarReservacion = async (req, res) => {
         .status(404)
         .json({ ok: false, mensaje: "Reservacion no encontrada" });
     }
+
+
     res.json({ ok: true, mensaje: "Reservacion eliminada correctamente" });
   } catch (error) {
+    if (error.code === "ER_ROW_IS_REFERENCED_2") {
+      if (error.sqlMessage?.includes("FK_Detalle_Reserva")) {
+        return res.status(409).json({
+          ok: false,
+          mensaje:
+            "No se puede eliminar la reservación porque tiene habitaciones asociadas",
+        });
+      }
+      if (error.sqlMessage?.includes("FK_ResServicio_Reservacion")) {
+        return res.status(409).json({
+          ok: false,
+          mensaje:
+            "No se puede eliminar la reservación porque tiene servicios asociados",
+        });
+      }
+      if (error.sqlMessage?.includes("FK_Estancia_Reservacion")) {
+        return res.status(409).json({
+          ok: false,
+          mensaje:
+            "No se puede eliminar la reservación porque ya tiene una estancia registrada",
+        });
+      }
+    }
     manejoErroresDB(res, error);
   }
 };
@@ -287,5 +393,5 @@ module.exports = {
   crearReservacion,
   habitacionesLibresEntreFechasYCapacidad,
   cancelarReservacion,
-  eliminarReservacion
+  eliminarReservacion,
 };
