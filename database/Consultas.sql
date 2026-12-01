@@ -250,13 +250,13 @@ VALUES (?, ?, ?, ?, ?, ?, 1);   -- Estado: 1 Pendiente, 2 Realizado, 3 Cancelado
 
 SELECT rs.Fecha_Servicio, s.Nombre_servicio, rs.Cantidad, rs.Precio_Unitario, rs.Total_Servicio, rs.Estado
 FROM Reservacion_Servicios rs
-JOIN Servicios_Adicionales s ON s.ID_Servicio_Adicional = rs.ID_Servicio_Adicional
+INNER JOIN Servicios_Adicionales s ON s.ID_Servicio_Adicional = rs.ID_Servicio_Adicional
 WHERE rs.ID_Reservacion = ?;
 
 -- Ampliar la estadia: primero ver si hay choque con otra reservacion en la misma habitacion
 SELECT COUNT(*) AS Choques
 FROM Detalle_Reservacion d
-JOIN Reservaciones r ON r.ID_Reservacion = d.ID_Reservacion
+INNER JOIN Reservaciones r ON r.ID_Reservacion = d.ID_Reservacion
 WHERE d.ID_Habitacion IN (SELECT ID_Habitacion FROM Detalle_Reservacion WHERE ID_Reservacion = ?)
   AND r.ID_Reservacion <> ?
   AND r.Estado IN (1, 2)
@@ -274,8 +274,8 @@ UPDATE Reservaciones SET Estado = 4 WHERE Estado = 1 AND Fecha_Entrada_Esperada 
 
 -- Poner en Reservada las habitaciones que reciben a alguien hoy
 UPDATE Habitaciones h
-JOIN Detalle_Reservacion d ON d.ID_Habitacion = h.ID_Habitacion
-JOIN Reservaciones r ON r.ID_Reservacion = d.ID_Reservacion
+INNER JOIN Detalle_Reservacion d ON d.ID_Habitacion = h.ID_Habitacion
+INNER JOIN Reservaciones r ON r.ID_Reservacion = d.ID_Reservacion
 SET h.ID_Estado_Habitacion = (SELECT ID_Estado_Habitacion FROM Estados_Habitacion WHERE Nombre_Estado = 'Reservada')
 WHERE r.Estado = 1
   AND r.Fecha_Entrada_Esperada = CURDATE()
@@ -284,8 +284,8 @@ WHERE r.Estado = 1
   -- Revisar que no se pase de la capacidad (titular + acompañantes contra capacidad del tipo)
 SELECT t.Capacidad_Maxima, 1 + COUNT(a.ID_Acompañante) AS Personas
 FROM Estancias e
-JOIN Habitaciones h ON h.ID_Habitacion = e.ID_Habitacion
-JOIN Tipos_Habitacion t ON t.ID_Tipo_Habitacion = h.ID_Tipo_Habitacion
+INNER JOIN Habitaciones h ON h.ID_Habitacion = e.ID_Habitacion
+INNER JOIN Tipos_Habitacion t ON t.ID_Tipo_Habitacion = h.ID_Tipo_Habitacion
 LEFT JOIN Acompañantes a ON a.ID_Estancia = e.ID_Estancia
 WHERE e.ID_Estancia = ?
 GROUP BY e.ID_Estancia, t.Capacidad_Maxima;
@@ -309,14 +309,14 @@ WHERE ID_Habitacion = ?;      -- habitacion nueva
 -- Entradas y salidas de hoy
 SELECT h.Numero_Habitacion, CONCAT(hu.Primer_Nombre, ' ', hu.Primer_Apellido) AS Huesped, e.Fecha_Entrada
 FROM Estancias e
-JOIN Habitaciones h ON h.ID_Habitacion = e.ID_Habitacion
-JOIN Huespedes hu ON hu.ID_Huesped = e.ID_Huesped
+INNER JOIN Habitaciones h ON h.ID_Habitacion = e.ID_Habitacion
+INNER JOIN Huespedes hu ON hu.ID_Huesped = e.ID_Huesped
 WHERE DATE(e.Fecha_Entrada) = CURDATE();
 
 SELECT h.Numero_Habitacion, CONCAT(hu.Primer_Nombre, ' ', hu.Primer_Apellido) AS Huesped, e.Fecha_Salida
 FROM Estancias e
-JOIN Habitaciones h ON h.ID_Habitacion = e.ID_Habitacion
-JOIN Huespedes hu ON hu.ID_Huesped = e.ID_Huesped
+INNER JOIN Habitaciones h ON h.ID_Habitacion = e.ID_Habitacion
+INNER JOIN Huespedes hu ON hu.ID_Huesped = e.ID_Huesped
 WHERE DATE(e.Fecha_Salida) = CURDATE();
 
 -- Facturas de un huesped
@@ -330,8 +330,8 @@ ORDER BY Fecha_Emision;
 -- Cierre de caja del dia: cuanto se cobro por cada metodo de pago
 SELECT m.Nombre_Metodo, COUNT(*) AS Pagos, SUM(dp.Monto_Pagado) AS Total
 FROM Pagos_Factura p
-JOIN Detalles_Pago_Factura dp ON dp.ID_Pago_Factura = p.ID_Pago_Factura
-JOIN Metodos_Pago m ON m.ID_Metodo_Pago = dp.ID_Metodo_Pago
+INNER JOIN Detalles_Pago_Factura dp ON dp.ID_Pago_Factura = p.ID_Pago_Factura
+INNER JOIN Metodos_Pago m ON m.ID_Metodo_Pago = dp.ID_Metodo_Pago
 WHERE DATE(p.Fecha_Pago) = CURDATE()
 GROUP BY m.ID_Metodo_Pago, m.Nombre_Metodo;
 
@@ -350,7 +350,7 @@ SELECT Nombre_Estado, COUNT(*) AS Total FROM v_estado_habitaciones GROUP BY Nomb
 -- Servicios mas vendidos del mes
 SELECT s.Nombre_servicio, SUM(c.Cantidad_Consumo) AS Unidades, SUM(c.Total_Consumo) AS Total
 FROM Consumos_Huesped c
-JOIN Servicios_Adicionales s ON s.ID_Servicio_Adicional = c.ID_Servicio_Adicional
+INNER JOIN Servicios_Adicionales s ON s.ID_Servicio_Adicional = c.ID_Servicio_Adicional
 WHERE YEAR(c.Fecha_Consumo) = @anio AND MONTH(c.Fecha_Consumo) = @mes
 GROUP BY s.ID_Servicio_Adicional, s.Nombre_servicio
 ORDER BY Total DESC
@@ -359,8 +359,8 @@ LIMIT 10;
 -- Consumos del mes por categoria
 SELECT cat.Nombre_Categoria, SUM(c.Total_Consumo) AS Total
 FROM Consumos_Huesped c
-JOIN Servicios_Adicionales s ON s.ID_Servicio_Adicional = c.ID_Servicio_Adicional
-JOIN Categorias_Servicios cat ON cat.ID_Categoria_Servicio = s.ID_Categoria
+INNER JOIN Servicios_Adicionales s ON s.ID_Servicio_Adicional = c.ID_Servicio_Adicional
+INNER JOIN Categorias_Servicios cat ON cat.ID_Categoria_Servicio = s.ID_Categoria
 WHERE YEAR(c.Fecha_Consumo) = @anio AND MONTH(c.Fecha_Consumo) = @mes
 GROUP BY cat.ID_Categoria_Servicio, cat.Nombre_Categoria;
 
@@ -368,7 +368,7 @@ GROUP BY cat.ID_Categoria_Servicio, cat.Nombre_Categoria;
 SELECT CONCAT(e.Primer_Nombre, ' ', e.Primer_Apellido) AS Empleado,
        COUNT(*) AS Cargos, SUM(c.Total_Consumo) AS Total
 FROM Consumos_Huesped c
-JOIN Empleados e ON e.ID_Empleado = c.ID_Empleado
+INNER JOIN Empleados e ON e.ID_Empleado = c.ID_Empleado
 GROUP BY e.ID_Empleado, e.Primer_Nombre, e.Primer_Apellido
 ORDER BY Total DESC;
 
@@ -376,7 +376,7 @@ ORDER BY Total DESC;
 SELECT hu.ID_Huesped, CONCAT(hu.Primer_Nombre, ' ', hu.Primer_Apellido) AS Cliente,
        COUNT(e.ID_Estancia) AS Estancias
 FROM Huespedes hu
-JOIN Estancias e ON e.ID_Huesped = hu.ID_Huesped
+INNER JOIN Estancias e ON e.ID_Huesped = hu.ID_Huesped
 GROUP BY hu.ID_Huesped, hu.Primer_Nombre, hu.Primer_Apellido
 ORDER BY Estancias DESC
 LIMIT 10;
@@ -384,14 +384,14 @@ LIMIT 10;
 -- Huespedes por pais
 SELECT p.Nombre_Pais, COUNT(*) AS Huespedes
 FROM Huespedes h
-JOIN Paises p ON p.ID_Pais = h.ID_Pais
+INNER JOIN Paises p ON p.ID_Pais = h.ID_Pais
 GROUP BY p.ID_Pais, p.Nombre_Pais
 ORDER BY Huespedes DESC;
 
 -- Ingresos del mes por metodo de pago
 SELECT m.Nombre_Metodo, SUM(dp.Monto_Pagado) AS Total
 FROM Pagos_Factura p
-JOIN Detalles_Pago_Factura dp ON dp.ID_Pago_Factura = p.ID_Pago_Factura
-JOIN Metodos_Pago m ON m.ID_Metodo_Pago = dp.ID_Metodo_Pago
+INNER JOIN Detalles_Pago_Factura dp ON dp.ID_Pago_Factura = p.ID_Pago_Factura
+INNER JOIN Metodos_Pago m ON m.ID_Metodo_Pago = dp.ID_Metodo_Pago
 WHERE YEAR(p.Fecha_Pago) = @anio AND MONTH(p.Fecha_Pago) = @mes
 GROUP BY m.ID_Metodo_Pago, m.Nombre_Metodo;
