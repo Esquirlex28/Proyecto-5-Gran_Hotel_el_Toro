@@ -127,6 +127,14 @@ export const getComodidadesPorTipo = (idTipo) => peticionGet(`/tipohabitacioncom
 export const postComodidadTipo = (peticion) => peticionPost('/tipohabitacioncomodidades', peticion)
 export const deleteComodidadTipo = (id) => peticionDelete(`/tipohabitacioncomodidades/${id}`)
 
+/* Correlativos SAR */
+
+export const getCorrelativosSar = () => peticionGet('/correlativossar')
+export const getCorrelativoSar = (id) => peticionGet(`/correlativossar/${id}`)
+export const postCorrelativoSar = (peticion) => peticionPost('/correlativossar', peticion)
+export const putCorrelativoSar = (id, peticion) => peticionPut(`/correlativossar/${id}`, peticion)
+export const deleteCorrelativoSar = (id) => peticionDelete(`/correlativossar/${id}`)
+
 /* LoginEmpledo */
 
 export const postLoginEmpleado = (peticion) => peticionPost('/auth/empleados/login', peticion)

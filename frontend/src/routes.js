@@ -24,6 +24,8 @@ const FormEstadoHabitacion = React.lazy(
 )
 const Comodidades = React.lazy(() => import('./views/comodidades/Comodidades'))
 const FormComodidad = React.lazy(() => import('./views/comodidades/FormComodidad'))
+const CorrelativosSar = React.lazy(() => import('./views/correlativosSar/CorrelativosSar'))
+const FormCorrelativoSar = React.lazy(() => import('./views/correlativosSar/FormCorrelativoSar'))
 
 // Catalogo de componentes
 const HotelCatalog = React.lazy(() => import('./components/hotel/HotelCatalog'))
@@ -100,6 +102,21 @@ const routes = [
   { path: '/panel/cargos', exact: true, name: 'Cargos', element: Cargo },
   { path: '/panel/cargos/form', exact: true, name: 'Formulario', element: FormCargo },
   { path: '/panel/cargos/:id/editar', name: 'Editar', element: FormCargo },
+
+  // Correlativos SAR
+  {
+    path: '/panel/correlativossar',
+    exact: true,
+    name: 'Correlativos SAR',
+    element: CorrelativosSar,
+  },
+  {
+    path: '/panel/correlativossar/form',
+    exact: true,
+    name: 'Formulario',
+    element: FormCorrelativoSar,
+  },
+  { path: '/panel/correlativossar/:id/editar', name: 'Editar', element: FormCorrelativoSar },
 
   // Ruta temporal para probar los componentes
   { path: '/panel/componentes', name: 'Componentes', element: HotelCatalog },

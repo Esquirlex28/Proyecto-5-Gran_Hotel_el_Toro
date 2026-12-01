@@ -1,6 +1,7 @@
 import React from 'react'
 import CIcon from '@coreui/icons-react'
 import {
+  cilBarcode,
   cilBed,
   cilBriefcase,
   cilBrush,
@@ -91,6 +92,13 @@ const _nav = [
     name: 'Cargos',
     to: '/panel/cargos',
     icon: <CIcon icon={cilBriefcase} customClassName="nav-icon" />,
+  },
+  { component: CNavTitle, name: 'Facturación' },
+  {
+    component: CNavItem,
+    name: 'Correlativos SAR',
+    to: '/panel/correlativossar',
+    icon: <CIcon icon={cilBarcode} customClassName="nav-icon" />,
   },
 ]
 
