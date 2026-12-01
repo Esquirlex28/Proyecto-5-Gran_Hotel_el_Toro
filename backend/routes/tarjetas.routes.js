@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const {
   obtenerTarjetas,
+  obtenerTarjetasPorHuesped,
   obtenerTarjetaById,
   registrarTarjeta,
   actualizarTarjeta,
@@ -9,6 +10,7 @@ const {
 } = require('../controllers/tarjetas.controller');
 
 router.get('/', obtenerTarjetas);
+router.get('/huesped/:idHuesped', obtenerTarjetasPorHuesped);
 router.get('/:id', obtenerTarjetaById);
 router.post('/', registrarTarjeta);
 router.put('/:id', actualizarTarjeta);
