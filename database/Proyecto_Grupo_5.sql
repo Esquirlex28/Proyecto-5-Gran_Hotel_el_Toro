@@ -27,13 +27,15 @@ CREATE TABLE Catalogo_Comodidades (
 )ENGINE=InnoDB;
 
 CREATE TABLE Tipos_Habitacion (
-	ID_Tipo_Habitacion INT AUTO_INCREMENT PRIMARY KEY,
-    Nombre_Tipo VARCHAR(100) NOT NULL,
+    ID_Tipo_Habitacion INT AUTO_INCREMENT PRIMARY KEY,
+    Nombre_Tipo VARCHAR(100) NOT NULL UNIQUE,
     Capacidad_Maxima INT NOT NULL,
     Tarifa_Base DECIMAL(10,2) NOT NULL,
+    Tarifa_Temporada_Alta DECIMAL(10,2) NOT NULL,
     CONSTRAINT CK_Capacidad_Maxima CHECK (Capacidad_Maxima > 0),
-    CONSTRAINT CK_Tarifa_Positiva CHECK (Tarifa_Base > 0)
-)ENGINE=InnoDB;
+    CONSTRAINT CK_Tarifa_Positiva CHECK (Tarifa_Base > 0),
+    CONSTRAINT CK_Tarifa_Temporada_Valida CHECK (Tarifa_Temporada_Alta >= Tarifa_Base)
+) ENGINE=InnoDB;
 
 CREATE TABLE Tipo_Habitacion_Comodidades (
 	ID_Tipo_Habitacion_Comodidad INT AUTO_INCREMENT PRIMARY KEY,
@@ -132,19 +134,22 @@ CREATE TABLE Usuarios_Empleado (
 -- Creación de tablas relacionadas a la reservación, servicios y estancias 
 
 CREATE TABLE Reservaciones (
-	ID_Reservacion INT AUTO_INCREMENT PRIMARY KEY,
+    ID_Reservacion INT AUTO_INCREMENT PRIMARY KEY,
     Codigo_Reservacion VARCHAR(20) NOT NULL UNIQUE,
     ID_Huesped INT NOT NULL,
     Fecha_Emision DATE NOT NULL DEFAULT (CURDATE()),
     Fecha_Entrada_Esperada DATE NOT NULL,
     Fecha_Salida_Esperada DATE NOT NULL,
-    Estado INT NOT NULL DEFAULT 1,
+    Monto_Anticipo DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    Estado INT NOT NULL DEFAULT 1, -- 1 = Confirmada, 2 = En curso, 3 = Finalizada, 4 = Cancelada
     CONSTRAINT FK_Reservacion_Huesped FOREIGN KEY (ID_Huesped) REFERENCES Huespedes(ID_Huesped),
-	CONSTRAINT CK_Reservacion_Fechas CHECK (
-		Fecha_Entrada_Esperada >= Fecha_Emision 
-		AND Fecha_Salida_Esperada > Fecha_Entrada_Esperada
-)
-)ENGINE=InnoDB;
+    CONSTRAINT CK_Reservacion_Anticipo CHECK (Monto_Anticipo >= 0),
+    CONSTRAINT CK_Reservacion_Estado CHECK (Estado IN (1, 2, 3, 4)),
+    CONSTRAINT CK_Reservacion_Fechas CHECK (
+        Fecha_Entrada_Esperada >= Fecha_Emision 
+        AND Fecha_Salida_Esperada > Fecha_Entrada_Esperada
+    )
+) ENGINE=InnoDB;
 
 CREATE TABLE Detalle_Reservacion (
 	ID_Detalle_Reservacion INT AUTO_INCREMENT PRIMARY KEY,
@@ -245,19 +250,41 @@ CREATE TABLE Consumos_Huesped (
 CREATE TABLE Facturas_Fiscales (
     ID_Factura INT AUTO_INCREMENT PRIMARY KEY,
     ID_Estancia INT NOT NULL,
+    ID_Correlativo_SAR INT NOT NULL,
     CAI VARCHAR(50) NOT NULL,
     Numero_Factura VARCHAR(20) NOT NULL UNIQUE,
     RTN VARCHAR(15) NULL,
     Fecha_Emision DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     Subtotal DECIMAL(10,2) NOT NULL,
     Descuentos DECIMAL(10,2) NOT NULL DEFAULT 0.00,
-    ISV DECIMAL(10,2) NOT NULL,
-    Impuesto_Turismo DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    Importe_Exento DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    Importe_Gravado DECIMAL(10,2) NOT NULL,
+    Total_Impuestos DECIMAL(10,2) NOT NULL,
     Total DECIMAL(10,2) NOT NULL,
+    Monto_Anticipo DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    Saldo_Pagar DECIMAL(10,2) NOT NULL,
     CONSTRAINT FK_Factura_Estancia FOREIGN KEY (ID_Estancia) REFERENCES Estancias(ID_Estancia),
+    CONSTRAINT FK_Factura_CAI FOREIGN KEY (ID_Correlativo_SAR) REFERENCES CAI_Facturacion(ID_Correlativo_SAR),
     CONSTRAINT CK_Factura_Montos CHECK (
-        Subtotal >= 0 AND Descuentos >= 0 AND ISV >= 0 AND Impuesto_Turismo >= 0 AND Total >= 0
+        Subtotal >= 0 AND Descuentos >= 0 AND Importe_Exento >= 0 
+        AND Importe_Gravado >= 0 AND Total_Impuestos >= 0 
+        AND Total >= 0 AND Monto_Anticipo >= 0 AND Saldo_Pagar >= 0
     )
+) ENGINE=InnoDB;
+
+CREATE TABLE Correlativos_SAR (
+    ID_Correlativo_SAR INT AUTO_INCREMENT PRIMARY KEY,
+    Codigo_CAI VARCHAR(50) NOT NULL UNIQUE,
+    Prefijo VARCHAR(11) NOT NULL, -- Ej: 000-001-01-
+    Rango_Inicial INT NOT NULL,
+    Rango_Final INT NOT NULL,
+    Correlativo_Actual INT NOT NULL,
+    Fecha_Autorizacion DATE NOT NULL,
+    Fecha_Limite_Emision DATE NOT NULL,
+    Estado INT NOT NULL DEFAULT 1,
+    CONSTRAINT CK_CAI_Rango CHECK (Rango_Inicial > 0 AND Rango_Final >= Rango_Inicial),
+    CONSTRAINT CK_CAI_Correlativo CHECK (Correlativo_Actual >= Rango_Inicial - 1 AND Correlativo_Actual <= Rango_Final),
+    CONSTRAINT CK_CAI_Fechas CHECK (Fecha_Limite_Emision > Fecha_Autorizacion)
 ) ENGINE=InnoDB;
 
 CREATE TABLE Detalles_Factura (
@@ -271,8 +298,8 @@ CREATE TABLE Detalles_Factura (
     Precio_Unitario DECIMAL(10,2) NOT NULL,
     Subtotal DECIMAL(10,2) NOT NULL,
     Descuentos DECIMAL(10,2) NOT NULL DEFAULT 0.00,
-    ISV DECIMAL(10,2) NOT NULL,
-    Impuesto_Turismo DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    Porcentaje_Impuesto DECIMAL(5,2) NOT NULL, -- 0.00, 4.00, 15.00 o 18.00
+    Monto_Impuesto DECIMAL(10,2) NOT NULL,
     Total DECIMAL(10,2) NOT NULL,
     CONSTRAINT FK_DetalleFactura_Factura FOREIGN KEY (ID_Factura) REFERENCES Facturas_Fiscales(ID_Factura),
     CONSTRAINT FK_DetalleFactura_Estancia FOREIGN KEY (ID_Estancia) REFERENCES Estancias(ID_Estancia),
@@ -281,8 +308,10 @@ CREATE TABLE Detalles_Factura (
         (Tipo_Concepto = 'ALOJAMIENTO' AND ID_Estancia IS NOT NULL AND ID_Consumo IS NULL) OR
         (Tipo_Concepto = 'CONSUMO' AND ID_Consumo IS NOT NULL AND ID_Estancia IS NULL)
     ),
+    CONSTRAINT CK_DetalleFactura_Impuesto CHECK (Porcentaje_Impuesto IN (0.00, 4.00, 15.00, 18.00)),
     CONSTRAINT CK_DetalleFactura_Valores CHECK (
-        Cantidad > 0 AND Precio_Unitario > 0 AND Subtotal > 0 AND Total >= 0
+        Cantidad > 0 AND Precio_Unitario > 0 AND Subtotal > 0 
+        AND Descuentos >= 0 AND Monto_Impuesto >= 0 AND Total >= 0
     )
 ) ENGINE=InnoDB;
 

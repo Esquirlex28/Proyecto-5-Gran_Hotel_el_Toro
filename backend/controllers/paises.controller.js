@@ -90,7 +90,7 @@ const actualizarPais = async (req, res) => {
   }
 };
 
-// Eliminar un país (marcar como inactivo)
+// Eliminar un país
 const eliminarPais = async (req, res) => {
   const { id } = req.params;
 
@@ -100,7 +100,7 @@ const eliminarPais = async (req, res) => {
       return res.status(404).json({ ok: false, mensaje: 'País no encontrado' });
     }
 
-    await pool.query('UPDATE Paises SET Estado = 0 WHERE ID_Pais = ?', [id]);
+    await pool.query('DELETE FROM Paises WHERE ID_Pais = ?', [id]);
 
     res.json({ ok: true, mensaje: 'País eliminado correctamente' });
   } catch (error) {

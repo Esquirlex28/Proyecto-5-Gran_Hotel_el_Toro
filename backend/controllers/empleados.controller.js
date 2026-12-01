@@ -244,10 +244,36 @@ const eliminarEmpleado = async (req, res) => {
     res.status(500).json({ ok: false, mensaje: 'Error al eliminar empleado', error: error.message });
   }
 };
+
+const cambiarEstadoEmpleado = async (req, res) => {
+  const { id } = req.params;
+  const { Estado } = req.body;
+
+  if (![0, 1].includes(Number(Estado))) {
+    return res.status(400).json({ ok: false, mensaje: 'El Estado debe ser 1 (Activo) o 0 (Inactivo)' });
+  }
+
+  try {
+    const [resultado] = await pool.query(
+      'UPDATE Empleados SET Estado = ? WHERE ID_Empleado = ?',
+      [Number(Estado), id]
+    );
+
+    if (resultado.affectedRows === 0) {
+      return res.status(404).json({ ok: false, mensaje: 'Empleado no encontrado' });
+    }
+
+    res.json({ ok: true, mensaje: 'Estado del empleado actualizado correctamente' });
+  } catch (error) {
+    res.status(500).json({ ok: false, mensaje: 'Error al cambiar el estado del empleado', error: error.message });
+  }
+};
+
 module.exports = {
   obtenerEmpleados,
   obtenerEmpleadoById,
   crearEmpleado,
   actualizarEmpleado,
-  eliminarEmpleado
+  eliminarEmpleado,
+  cambiarEstadoEmpleado
 };
