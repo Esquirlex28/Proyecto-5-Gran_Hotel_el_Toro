@@ -247,6 +247,21 @@ CREATE TABLE Consumos_Huesped (
 
 -- Creación de tablas relacionadas a Facturación y Pagos
 
+CREATE TABLE Correlativos_SAR (
+    ID_Correlativo_SAR INT AUTO_INCREMENT PRIMARY KEY,
+    Codigo_CAI VARCHAR(50) NOT NULL UNIQUE,
+    Prefijo VARCHAR(11) NOT NULL, -- Ej: 000-001-01-
+    Rango_Inicial INT NOT NULL,
+    Rango_Final INT NOT NULL,
+    Correlativo_Actual INT NOT NULL,
+    Fecha_Autorizacion DATE NOT NULL,
+    Fecha_Limite_Emision DATE NOT NULL,
+    Estado INT NOT NULL DEFAULT 1,
+    CONSTRAINT CK_CAI_Rango CHECK (Rango_Inicial > 0 AND Rango_Final >= Rango_Inicial),
+    CONSTRAINT CK_CAI_Correlativo CHECK (Correlativo_Actual >= Rango_Inicial - 1 AND Correlativo_Actual <= Rango_Final),
+    CONSTRAINT CK_CAI_Fechas CHECK (Fecha_Limite_Emision > Fecha_Autorizacion)
+) ENGINE=InnoDB;
+
 CREATE TABLE Facturas_Fiscales (
     ID_Factura INT AUTO_INCREMENT PRIMARY KEY,
     ID_Estancia INT NOT NULL,
@@ -264,27 +279,12 @@ CREATE TABLE Facturas_Fiscales (
     Monto_Anticipo DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     Saldo_Pagar DECIMAL(10,2) NOT NULL,
     CONSTRAINT FK_Factura_Estancia FOREIGN KEY (ID_Estancia) REFERENCES Estancias(ID_Estancia),
-    CONSTRAINT FK_Factura_CAI FOREIGN KEY (ID_Correlativo_SAR) REFERENCES CAI_Facturacion(ID_Correlativo_SAR),
+    CONSTRAINT FK_Factura_CAI FOREIGN KEY (ID_Correlativo_SAR) REFERENCES Correlativos_SAR (ID_Correlativo_SAR),
     CONSTRAINT CK_Factura_Montos CHECK (
         Subtotal >= 0 AND Descuentos >= 0 AND Importe_Exento >= 0 
         AND Importe_Gravado >= 0 AND Total_Impuestos >= 0 
         AND Total >= 0 AND Monto_Anticipo >= 0 AND Saldo_Pagar >= 0
     )
-) ENGINE=InnoDB;
-
-CREATE TABLE Correlativos_SAR (
-    ID_Correlativo_SAR INT AUTO_INCREMENT PRIMARY KEY,
-    Codigo_CAI VARCHAR(50) NOT NULL UNIQUE,
-    Prefijo VARCHAR(11) NOT NULL, -- Ej: 000-001-01-
-    Rango_Inicial INT NOT NULL,
-    Rango_Final INT NOT NULL,
-    Correlativo_Actual INT NOT NULL,
-    Fecha_Autorizacion DATE NOT NULL,
-    Fecha_Limite_Emision DATE NOT NULL,
-    Estado INT NOT NULL DEFAULT 1,
-    CONSTRAINT CK_CAI_Rango CHECK (Rango_Inicial > 0 AND Rango_Final >= Rango_Inicial),
-    CONSTRAINT CK_CAI_Correlativo CHECK (Correlativo_Actual >= Rango_Inicial - 1 AND Correlativo_Actual <= Rango_Final),
-    CONSTRAINT CK_CAI_Fechas CHECK (Fecha_Limite_Emision > Fecha_Autorizacion)
 ) ENGINE=InnoDB;
 
 CREATE TABLE Detalles_Factura (
@@ -305,8 +305,8 @@ CREATE TABLE Detalles_Factura (
     CONSTRAINT FK_DetalleFactura_Estancia FOREIGN KEY (ID_Estancia) REFERENCES Estancias(ID_Estancia),
     CONSTRAINT FK_DetalleFactura_Consumo FOREIGN KEY (ID_Consumo) REFERENCES Consumos_Huesped(ID_Consumo),
     CONSTRAINT CK_DetalleFactura_Origen CHECK (
-        (Tipo_Concepto = 'ALOJAMIENTO' AND ID_Estancia IS NOT NULL AND ID_Consumo IS NULL) OR
-        (Tipo_Concepto = 'CONSUMO' AND ID_Consumo IS NOT NULL AND ID_Estancia IS NULL)
+    (Tipo_Concepto IN ('ALOJAMIENTO', 'TURISMO') AND ID_Estancia IS NOT NULL AND ID_Consumo IS NULL) OR
+    (Tipo_Concepto = 'CONSUMO' AND ID_Consumo IS NOT NULL AND ID_Estancia IS NULL)
     ),
     CONSTRAINT CK_DetalleFactura_Impuesto CHECK (Porcentaje_Impuesto IN (0.00, 4.00, 15.00, 18.00)),
     CONSTRAINT CK_DetalleFactura_Valores CHECK (
@@ -328,12 +328,14 @@ CREATE TABLE Tarjetas_Pago (
     Tipo_Tarjeta VARCHAR(20) NOT NULL,
     Marca VARCHAR(50) NULL,
     Ultimos_Cuatro_Digitos VARCHAR(4) NOT NULL,
+    ID_Huesped INT NULL,
     Nombre_Titular VARCHAR(150) NOT NULL,
     Mes_Expiracion INT NOT NULL,
     Año_Expiracion INT NOT NULL,
     Banco_Emisor VARCHAR(100) NOT NULL,
     Token_Pasarela VARCHAR(250) NOT NULL,
-    CONSTRAINT CK_Mes_Expiracion CHECK (Mes_Expiracion BETWEEN 1 AND 12)
+    CONSTRAINT CK_Mes_Expiracion CHECK (Mes_Expiracion BETWEEN 1 AND 12),
+    CONSTRAINT FK_Tarjeta_Huesped FOREIGN KEY (ID_Huesped) REFERENCES Huespedes(ID_Huesped)
 ) ENGINE=InnoDB;
 
 CREATE TABLE Pagos_Factura (
