@@ -1,18 +1,14 @@
 USE GranHotelElToro;
 
 -- En el  MySQL Workbench trae activado el "safe update mode", que bloquea UPDATE y DELETE
--- cuyo WHERE no usa la llave primaria. Se desactiva solo mientras corre este archivo.
+-- cuyo WHERE no usa la llave primaria. Se desactiva solo mientras corre este el archiivo, para que los epan cuando estudien esta parte de la base datos cipotes.
 SET SQL_SAFE_UPDATES = 0;
 
--- Cada bloque de UPDATE o DELETE está dentro de una transacción que termina en ROLLBACK,
--- para poder ejecutarlo varias veces sin perder los datos de prueba.
--- Para que un cambio quede guardado, se cambia ROLLBACK por COMMIT.
+-- Cada bloque de UPDATE o DELETE está dentro de una transacción que termina en ROLLBACK
+-- para poder ejecutarlo varias veces sin perder los datos de prueba
+-- para que un cambio quede guardado, se cambia ROLLBACK por COMMIT
 
-
-
--- PARTE 1: ACTUALIZACIONES (UPDATE)
-
-
+-- Parte 1: Actualizaciones (UPDATE)
 -- Gobernanta: una habitación Sucia pasa a Disponible después de limpiarla el ID del estado se busca con una subconsulta para no depender del número de ID.
 START TRANSACTION;
 SELECT Numero_Habitacion, Nombre_Estado FROM v_estado_habitaciones WHERE Numero_Habitacion = 603;
@@ -56,6 +52,9 @@ SET @id_estancia = (SELECT es.ID_Estancia FROM Estancias es
 
 UPDATE Estancias SET Fecha_Salida = NOW() WHERE ID_Estancia = @id_estancia;
 
+-- Los consumos pendientes de la estancia pasan a Facturado '2'
+UPDATE Consumos_Huesped SET Estado = 2 WHERE ID_Estancia = @id_estancia AND Estado = 1;
+
 UPDATE Reservaciones
 SET Estado = 3
 WHERE ID_Reservacion = (SELECT ID_Reservacion FROM Estancias WHERE ID_Estancia = @id_estancia);
@@ -81,15 +80,16 @@ SELECT Codigo_Reservacion, Huesped, Estado_Reservacion FROM v_reservaciones_deta
 ROLLBACK;
 
 
--- Ajuste de tarifas: subir 10% la tarifa de las suites
+-- Ajuste de tarifas: subir 10% la tarifa base y la de temporada alta de las suites
 START TRANSACTION;
-SELECT Nombre_Tipo, Tarifa_Base FROM Tipos_Habitacion WHERE Nombre_Tipo LIKE 'Suite%';
+SELECT Nombre_Tipo, Tarifa_Base, Tarifa_Temporada_Alta FROM Tipos_Habitacion WHERE Nombre_Tipo LIKE 'Suite%';
 
 UPDATE Tipos_Habitacion
-SET Tarifa_Base = ROUND(Tarifa_Base * 1.10, 2)
+SET Tarifa_Base = ROUND(Tarifa_Base * 1.10, 2),
+    Tarifa_Temporada_Alta = ROUND(Tarifa_Temporada_Alta * 1.10, 2)
 WHERE Nombre_Tipo LIKE 'Suite%';
 
-SELECT Nombre_Tipo, Tarifa_Base FROM Tipos_Habitacion WHERE Nombre_Tipo LIKE 'Suite%';
+SELECT Nombre_Tipo, Tarifa_Base, Tarifa_Temporada_Alta FROM Tipos_Habitacion WHERE Nombre_Tipo LIKE 'Suite%';
 ROLLBACK;
 
 
@@ -137,11 +137,7 @@ FROM Categorias_Servicios c LEFT JOIN Servicios_Adicionales s ON s.ID_Categoria 
 GROUP BY c.ID_Categoria_Servicio, c.Nombre_Categoria, c.Estado;
 ROLLBACK;
 
-
-
--- PARTE 2: SUBCONSULTAS
-
-
+-- Parte 2: SubConsultas
 -- Huéspedes cuyo total facturado es mayor que el promedio de todas las facturas (subconsulta con AVG en el WHERE)
 SELECT CONCAT(hu.Primer_Nombre, ' ', hu.Primer_Apellido) AS Huesped, f.Numero_Factura, f.Total
 FROM Facturas_Fiscales f
@@ -197,9 +193,13 @@ FROM (
 ) x
 ORDER BY x.Total_Consumos DESC;
 
--- Siguiente número de factura según el último correlativo emitido
-SELECT CONCAT('000-001-01-', LPAD(CAST(SUBSTRING((SELECT MAX(Numero_Factura) FROM Facturas_Fiscales), 12) AS UNSIGNED) + 1, 8, '0'))
-       AS Siguiente_Numero_Factura;
+-- Siguiente número de factura y cuántos números quedan en el rango SAR activo
+SELECT Codigo_CAI,
+       CONCAT(Prefijo, LPAD(Correlativo_Actual + 1, 8, '0')) AS Siguiente_Numero_Factura,
+       Rango_Final - Correlativo_Actual AS Numeros_Disponibles,
+       (SELECT COUNT(*) FROM Facturas_Fiscales f WHERE f.ID_Correlativo_SAR = c.ID_Correlativo_SAR) AS Facturas_Emitidas
+FROM Correlativos_SAR c
+WHERE Estado = 1;
 
 -- Categorías de servicio que nunca se han consumido
 SELECT Nombre_Categoria
@@ -211,7 +211,7 @@ WHERE NOT EXISTS (SELECT 1
 
 
 
--- PARTE 3: ELIMINACIONES (DELETE)
+-- Parte 3: Eliminaciones (DELETE)
 -- Las llaves foráneas no tienen ON DELETE CASCADE, así que primero se borran las filas hijas y después la fila padre.
 
 -- Eliminar las reservaciones canceladas (Estado = 4), con sus servicios y su detalle
@@ -232,12 +232,10 @@ ROLLBACK;
 
 -- Quitar un consumo cargado por error, solo si todavía no se ha facturado
 START TRANSACTION;
-SET @id_consumo = (SELECT MAX(c.ID_Consumo) FROM Consumos_Huesped c
-                   WHERE NOT EXISTS (SELECT 1 FROM Detalles_Factura d WHERE d.ID_Consumo = c.ID_Consumo));
+SET @id_consumo = (SELECT MAX(ID_Consumo) FROM Consumos_Huesped WHERE Estado = 1);
 
 DELETE FROM Consumos_Huesped
-WHERE ID_Consumo = @id_consumo
-  AND NOT EXISTS (SELECT 1 FROM Detalles_Factura d WHERE d.ID_Consumo = @id_consumo);
+WHERE ID_Consumo = @id_consumo AND Estado = 1;
 
 SELECT ROW_COUNT() AS Consumos_Eliminados;
 ROLLBACK;
@@ -275,10 +273,9 @@ SELECT ROW_COUNT() AS Cuentas_Eliminadas;
 ROLLBACK;
 
 
--- D6. Integridad referencial: una habitación con historial NO se puede borrar.
---  esta instrucción debe fallar con el error 1451 (Cannot delete or update a parent row),
---  porque la 204 tiene reservaciones, estancias y facturas. Así se protege el historial y las facturas.
---  está comentada para que el archivo corra completo; quiten el -- para revisar.
+--  Integridad referencial: una habitación con historial NO se puede borrar.
+--  esta instrucción debe fallar, porque la 204 tiene reservaciones, estancias y facturas. Así se protege el historial y las facturas.
+--  está comentada para que el archivo corra bien; quiten el -- para revisar hay.
 -- DELETE FROM Habitaciones WHERE Numero_Habitacion = 204;
 
 
