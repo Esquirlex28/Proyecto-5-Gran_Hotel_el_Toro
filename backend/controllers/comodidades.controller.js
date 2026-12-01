@@ -104,10 +104,33 @@ const eliminarComodidad = async (req, res) => {
   }
 };
 
+const cambiarEstadoComodidad = async (req, res) => {
+  try {
+    const { Estado } = req.body;
+    if (![0, 1].includes(Number(Estado))) {
+      return res.status(400).json({ ok: false, mensaje: "El Estado debe ser 1 o 0" });
+    }
+
+    const [resultado] = await pool.query(
+      "UPDATE Catalogo_Comodidades SET Estado = ? WHERE ID_Comodidad = ?",
+      [Number(Estado), req.params.id],
+    );
+
+    if (resultado.affectedRows === 0) {
+      return res.status(404).json({ ok: false, mensaje: "Comodidad no encontrada" });
+    }
+
+    res.json({ ok: true, mensaje: "Estado de la comodidad actualizado correctamente" });
+  } catch (error) {
+    manejoErroresDB(res, error);
+  }
+};
+
 module.exports = {
   obtenerComodidades,
   obtenerComodidadPorId,
   crearComodidad,
   editarComodidad,
   eliminarComodidad,
+  cambiarEstadoComodidad,
 };

@@ -1,10 +1,14 @@
 const pool = require('../config/db');
 
-// Función para listar los países activos
+// Función para listar los países
+// GET /paises          -> solo activos (para el formulario de clientes)
+// GET /paises?todos=1  -> activos e inactivos (para la pantalla de países)
 const obtenerPaises = async (req, res) => {
   try {
+    const soloActivos = req.query.todos !== '1';
     const [paises] = await pool.query(
-      'SELECT ID_Pais, Nombre_Pais, Nacionalidad, Estado FROM Paises WHERE Estado = 1 ORDER BY Nombre_Pais ASC'
+      `SELECT ID_Pais, Nombre_Pais, Nacionalidad, Estado FROM Paises
+       ${soloActivos ? 'WHERE Estado = 1' : ''} ORDER BY Nombre_Pais ASC`
     );
     res.json({ ok: true, datos: paises });
   } catch (error) {
@@ -86,7 +90,7 @@ const actualizarPais = async (req, res) => {
   }
 };
 
-// Eliminar un país (marcar como inactivo)
+// Eliminar un país
 const eliminarPais = async (req, res) => {
   const { id } = req.params;
 
@@ -96,7 +100,7 @@ const eliminarPais = async (req, res) => {
       return res.status(404).json({ ok: false, mensaje: 'País no encontrado' });
     }
 
-    await pool.query('UPDATE Paises SET Estado = 0 WHERE ID_Pais = ?', [id]);
+    await pool.query('DELETE FROM Paises WHERE ID_Pais = ?', [id]);
 
     res.json({ ok: true, mensaje: 'País eliminado correctamente' });
   } catch (error) {

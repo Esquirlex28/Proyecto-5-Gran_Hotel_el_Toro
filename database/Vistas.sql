@@ -39,16 +39,6 @@ SELECT
     t.Nombre_Tipo,
     e.ID_Estado_Habitacion,
     e.Nombre_Estado,
--- Color del rack según el estado
-    CASE e.Nombre_Estado
-        WHEN 'Disponible' THEN 'Verde'
-        WHEN 'Ocupada' THEN 'Azul'
-        WHEN 'Reservada' THEN 'Amarillo'
-        WHEN 'Sucia' THEN 'Naranja'
-        WHEN 'En limpieza' THEN 'Naranja'
-        WHEN 'Mantenimiento' THEN 'Rojo'
-        ELSE 'Gris'
-    END AS Color,
     es.ID_Estancia,
     CONCAT(hu.Primer_Nombre, ' ', hu.Primer_Apellido) AS Huesped_Actual,
     es.Fecha_Entrada,

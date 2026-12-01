@@ -1,6 +1,12 @@
 const express = require('express');
 const router = express.Router();
-const { obtenerCargos, crearCargo, obtenerCargoById, actualizarCargo, eliminarCargo } = require('../controllers/cargos.controller');
+const { 
+    obtenerCargos, 
+    crearCargo, 
+    obtenerCargoById, 
+    actualizarCargo, 
+    eliminarCargo 
+} = require('../controllers/cargos.controller');
 
 router.get('/', obtenerCargos);
 router.get('/:id', obtenerCargoById);

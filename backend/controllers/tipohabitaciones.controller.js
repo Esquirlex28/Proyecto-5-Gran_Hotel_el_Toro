@@ -29,21 +29,25 @@ const obtenerTipoHabitacionPorId = async (req, res) => {
 
 const crearTipoHabitacion = async (req, res) => {
   try {
-    const { Nombre_Tipo, Capacidad_Maxima, Tarifa_Base } = req.body;
+    const { Nombre_Tipo, Capacidad_Maxima, Tarifa_Base, Tarifa_Temporada_Alta } = req.body;
     if (
       !Nombre_Tipo?.trim() ||
       Capacidad_Maxima === undefined ||
-      Tarifa_Base === undefined
+      Tarifa_Base === undefined ||
+      Tarifa_Temporada_Alta === undefined
     ) {
-      return res
-        .status(400)
-        .json({ ok: false, mensaje: "Todos los campos son obligatorios" });
+      return res.status(400).json({ ok: false, mensaje: "Todos los campos son obligatorios" });
     }
-
-    if (!(Capacidad_Maxima > 0)) {
-      return res
-        .status(400)
-        .json({ ok: false, mensaje: "La capacidad maxima debe ser mayor a 0" });
+  
+    if (!(Capacidad_Maxima > 0) || !(Tarifa_Base > 0)) {
+      return res.status(400).json({ ok: false, mensaje: "Capacidad y tarifa base deben ser mayores a 0" });
+    }
+  
+    if (Number(Tarifa_Temporada_Alta) < Number(Tarifa_Base)) {
+      return res.status(400).json({
+        ok: false,
+        mensaje: "La tarifa de temporada alta no puede ser menor a la tarifa base"
+      });
     }
 
     if (!(Tarifa_Base > 0)) {
@@ -53,8 +57,8 @@ const crearTipoHabitacion = async (req, res) => {
     }
 
     const [resultado] = await pool.query(
-      "INSERT INTO Tipos_Habitacion(Nombre_Tipo, Capacidad_Maxima, Tarifa_Base) VALUES (?, ?, ?)",
-      [Nombre_Tipo.trim(), Capacidad_Maxima, Tarifa_Base],
+      "INSERT INTO Tipos_Habitacion(Nombre_Tipo, Capacidad_Maxima, Tarifa_Base, Tarifa_Temporada_Alta) VALUES (?, ?, ?, ?)",
+      [Nombre_Tipo.trim(), Capacidad_Maxima, Tarifa_Base, Tarifa_Temporada_Alta],
     );
     res.status(201).json({
       ok: true,
@@ -80,11 +84,12 @@ const crearTipoHabitacion = async (req, res) => {
 
 const editarTipoHabitacion = async (req, res) => {
   try {
-    const { Nombre_Tipo, Capacidad_Maxima, Tarifa_Base } = req.body;
+    const { Nombre_Tipo, Capacidad_Maxima, Tarifa_Base, Tarifa_Temporada_Alta } = req.body;
     if (
       !Nombre_Tipo?.trim() ||
       Capacidad_Maxima === undefined ||
-      Tarifa_Base === undefined
+      Tarifa_Base === undefined ||
+      Tarifa_Temporada_Alta === undefined
     ) {
       return res
         .status(400)
@@ -104,8 +109,8 @@ const editarTipoHabitacion = async (req, res) => {
     }
 
     const [resultado] = await pool.query(
-      "UPDATE Tipos_Habitacion SET Nombre_Tipo = ?, Capacidad_Maxima = ?, Tarifa_Base = ? WHERE ID_Tipo_Habitacion = ?",
-      [Nombre_Tipo.trim(), Capacidad_Maxima, Tarifa_Base, req.params.id],
+      "UPDATE Tipos_Habitacion SET Nombre_Tipo = ?, Capacidad_Maxima = ?, Tarifa_Base = ?, Tarifa_Temporada_Alta = ? WHERE ID_Tipo_Habitacion = ?",
+      [Nombre_Tipo.trim(), Capacidad_Maxima, Tarifa_Base, Tarifa_Temporada_Alta, req.params.id],
     );
     if (resultado.affectedRows === 0) {
       return res

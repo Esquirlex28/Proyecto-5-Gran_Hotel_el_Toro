@@ -2,9 +2,12 @@ import React from 'react'
 import CIcon from '@coreui/icons-react'
 import {
   cilBed,
+  cilBriefcase,
+  cilBrush,
   cilBuilding,
+  cilContact,
   cilFlagAlt,
-  cilMap,
+  cilGlobeAlt,
   cilPeople,
   cilSpeedometer,
   cilStar,
@@ -19,7 +22,7 @@ const _nav = [
     to: '/panel/dashboard',
     icon: <CIcon icon={cilSpeedometer} customClassName="nav-icon" />,
   },
-  { component: CNavTitle, name: 'Gestión' },
+  { component: CNavTitle, name: 'Habitaciones y Tarifas' },
   {
     component: CNavItem,
     name: 'Habitaciones',
@@ -50,12 +53,26 @@ const _nav = [
     to: '/panel/comodidades',
     icon: <CIcon icon={cilStar} customClassName="nav-icon" />,
   },
+  { component: CNavTitle, name: 'Rack Habitaciones y Reservas' },
+  {
+    component: CNavItem,
+    name: 'Rack de Habitaciones',
+    to: '/panel/rackhabitaciones',
+    icon: <CIcon icon={cilBed} customClassName="nav-icon" />,
+  },
+  { component: CNavTitle, name: 'Gobernanta y Limpieza' },
+  {
+    component: CNavItem,
+    name: 'Tablero de Limpieza',
+    to: '/panel/limpieza',
+    icon: <CIcon icon={cilBrush} customClassName="nav-icon" />,
+  },
   { component: CNavTitle, name: 'Usuarios y Cuentas' },
   {
     component: CNavItem,
     name: 'Paises',
     to: '/panel/paises',
-    icon: <CIcon icon={cilMap} customClassName="nav-icon" />,
+    icon: <CIcon icon={cilGlobeAlt} customClassName="nav-icon" />,
   },
   {
     component: CNavItem,
@@ -67,13 +84,13 @@ const _nav = [
     component: CNavItem,
     name: 'Empleados',
     to: '/panel/empleados',
-    icon: <CIcon icon={cilPeople} customClassName="nav-icon" />,
+    icon: <CIcon icon={cilContact} customClassName="nav-icon" />,
   },
   {
     component: CNavItem,
     name: 'Cargos',
     to: '/panel/cargos',
-    icon: <CIcon icon={cilTags} customClassName="nav-icon" />,
+    icon: <CIcon icon={cilBriefcase} customClassName="nav-icon" />,
   },
 ]
 
