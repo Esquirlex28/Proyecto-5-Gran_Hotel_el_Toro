@@ -76,6 +76,33 @@ const crearHabitacion = async (req, res) => {
       id: resultado.insertId,
     });
   } catch (error) {
+    if (error.code === "ER_DUP_ENTRY") {
+      return res
+        .status(409)
+        .json({ ok: false, mensaje: "Ya existe una habitación con ese número" });
+    }
+    if (error.code === "ER_CHECK_CONSTRAINT_VIOLATED") {
+      return res
+        .status(400)
+        .json({ ok: false, mensaje: "El número de habitación debe ser mayor a 0" });
+    }
+    if (error.code === "ER_NO_REFERENCED_ROW_2") {
+      if (error.sqlMessage?.includes("FK_Habitacion_Tipo")) {
+        return res
+          .status(400)
+          .json({ ok: false, mensaje: "El tipo de habitación indicado no existe" });
+      }
+      if (error.sqlMessage?.includes("FK_Habitacion_Piso")) {
+        return res
+          .status(400)
+          .json({ ok: false, mensaje: "El piso indicado no existe" });
+      }
+      if (error.sqlMessage?.includes("FK_Habitacion_Estado")) {
+        return res
+          .status(400)
+          .json({ ok: false, mensaje: "El estado de habitación indicado no existe" });
+      }
+    }
     manejoErroresDB(res, error);
   }
 };
@@ -118,6 +145,33 @@ const editarHabitacion = async (req, res) => {
     }
     res.json({ ok: true, mensaje: "Habitacion actualizada correctamente" });
   } catch (error) {
+    if (error.code === "ER_DUP_ENTRY") {
+      return res
+        .status(409)
+        .json({ ok: false, mensaje: "Ya existe una habitación con ese número" });
+    }
+    if (error.code === "ER_CHECK_CONSTRAINT_VIOLATED") {
+      return res
+        .status(400)
+        .json({ ok: false, mensaje: "El número de habitación debe ser mayor a 0" });
+    }
+    if (error.code === "ER_NO_REFERENCED_ROW_2") {
+      if (error.sqlMessage?.includes("FK_Habitacion_Tipo")) {
+        return res
+          .status(400)
+          .json({ ok: false, mensaje: "El tipo de habitación indicado no existe" });
+      }
+      if (error.sqlMessage?.includes("FK_Habitacion_Piso")) {
+        return res
+          .status(400)
+          .json({ ok: false, mensaje: "El piso indicado no existe" });
+      }
+      if (error.sqlMessage?.includes("FK_Habitacion_Estado")) {
+        return res
+          .status(400)
+          .json({ ok: false, mensaje: "El estado de habitación indicado no existe" });
+      }
+    }
     manejoErroresDB(res, error);
   }
 };
@@ -135,6 +189,22 @@ const eliminarHabitacion = async (req, res) => {
     }
     res.json({ ok: true, mensaje: "Habitacion eliminada correctamente" });
   } catch (error) {
+    if (error.code === "ER_ROW_IS_REFERENCED_2") {
+      if (error.sqlMessage?.includes("FK_Detalle_Habitacion")) {
+        return res.status(409).json({
+          ok: false,
+          mensaje:
+            "No se puede eliminar la habitación porque tiene reservaciones asociadas",
+        });
+      }
+      if (error.sqlMessage?.includes("FK_Estancia_Habitacion")) {
+        return res.status(409).json({
+          ok: false,
+          mensaje:
+            "No se puede eliminar la habitación porque tiene estancias registradas",
+        });
+      }
+    }
     manejoErroresDB(res, error);
   }
 };

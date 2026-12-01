@@ -62,6 +62,18 @@ const crearTipoHabitacion = async (req, res) => {
       id: resultado.insertId,
     });
   } catch (error) {
+    if (error.code === "ER_CHECK_CONSTRAINT_VIOLATED") {
+      if (error.sqlMessage?.includes("CK_Capacidad_Maxima")) {
+        return res
+          .status(400)
+          .json({ ok: false, mensaje: "La capacidad máxima debe ser mayor a 0" });
+      }
+      if (error.sqlMessage?.includes("CK_Tarifa_Positiva")) {
+        return res
+          .status(400)
+          .json({ ok: false, mensaje: "La tarifa base debe ser mayor a 0" });
+      }
+    }
     manejoErroresDB(res, error);
   }
 };
@@ -105,6 +117,18 @@ const editarTipoHabitacion = async (req, res) => {
       mensaje: "Tipo de habitacion actualizado correctamente",
     });
   } catch (error) {
+    if (error.code === "ER_CHECK_CONSTRAINT_VIOLATED") {
+      if (error.sqlMessage?.includes("CK_Capacidad_Maxima")) {
+        return res
+          .status(400)
+          .json({ ok: false, mensaje: "La capacidad máxima debe ser mayor a 0" });
+      }
+      if (error.sqlMessage?.includes("CK_Tarifa_Positiva")) {
+        return res
+          .status(400)
+          .json({ ok: false, mensaje: "La tarifa base debe ser mayor a 0" });
+      }
+    }
     manejoErroresDB(res, error);
   }
 };
@@ -125,6 +149,22 @@ const eliminarTipoHabitacion = async (req, res) => {
       mensaje: "Tipo de habitacion eliminado correctamente",
     });
   } catch (error) {
+    if (error.code === "ER_ROW_IS_REFERENCED_2") {
+      if (error.sqlMessage?.includes("FK_Habitacion_Tipo")) {
+        return res.status(409).json({
+          ok: false,
+          mensaje:
+            "No se puede eliminar el tipo de habitación porque tiene habitaciones asociadas",
+        });
+      }
+      if (error.sqlMessage?.includes("FK_Tipo_Habitacion_Comodidad")) {
+        return res.status(409).json({
+          ok: false,
+          mensaje:
+            "No se puede eliminar el tipo de habitación porque tiene comodidades asignadas",
+        });
+      }
+    }
     manejoErroresDB(res, error);
   }
 };
