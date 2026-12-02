@@ -92,6 +92,33 @@ const crearHabitacion = async (req, res) => {
       id: resultado.insertId,
     });
   } catch (error) {
+    if (error.code === "ER_DUP_ENTRY") {
+      return res
+        .status(409)
+        .json({ ok: false, mensaje: "Ya existe una habitación con ese número" });
+    }
+    if (error.code === "ER_CHECK_CONSTRAINT_VIOLATED") {
+      return res
+        .status(400)
+        .json({ ok: false, mensaje: "El número de habitación debe ser mayor a 0" });
+    }
+    if (error.code === "ER_NO_REFERENCED_ROW_2") {
+      if (error.sqlMessage?.includes("FK_Habitacion_Tipo")) {
+        return res
+          .status(400)
+          .json({ ok: false, mensaje: "El tipo de habitación indicado no existe" });
+      }
+      if (error.sqlMessage?.includes("FK_Habitacion_Piso")) {
+        return res
+          .status(400)
+          .json({ ok: false, mensaje: "El piso indicado no existe" });
+      }
+      if (error.sqlMessage?.includes("FK_Habitacion_Estado")) {
+        return res
+          .status(400)
+          .json({ ok: false, mensaje: "El estado de habitación indicado no existe" });
+      }
+    }
     manejoErroresDB(res, error);
   }
 };
@@ -151,6 +178,33 @@ const editarHabitacion = async (req, res) => {
 
     res.json({ ok: true, mensaje: "Habitacion actualizada correctamente" });
   } catch (error) {
+    if (error.code === "ER_DUP_ENTRY") {
+      return res
+        .status(409)
+        .json({ ok: false, mensaje: "Ya existe una habitación con ese número" });
+    }
+    if (error.code === "ER_CHECK_CONSTRAINT_VIOLATED") {
+      return res
+        .status(400)
+        .json({ ok: false, mensaje: "El número de habitación debe ser mayor a 0" });
+    }
+    if (error.code === "ER_NO_REFERENCED_ROW_2") {
+      if (error.sqlMessage?.includes("FK_Habitacion_Tipo")) {
+        return res
+          .status(400)
+          .json({ ok: false, mensaje: "El tipo de habitación indicado no existe" });
+      }
+      if (error.sqlMessage?.includes("FK_Habitacion_Piso")) {
+        return res
+          .status(400)
+          .json({ ok: false, mensaje: "El piso indicado no existe" });
+      }
+      if (error.sqlMessage?.includes("FK_Habitacion_Estado")) {
+        return res
+          .status(400)
+          .json({ ok: false, mensaje: "El estado de habitación indicado no existe" });
+      }
+    }
     manejoErroresDB(res, error);
   }
 };
@@ -168,6 +222,22 @@ const eliminarHabitacion = async (req, res) => {
     }
     res.json({ ok: true, mensaje: "Habitacion eliminada correctamente" });
   } catch (error) {
+    if (error.code === "ER_ROW_IS_REFERENCED_2") {
+      if (error.sqlMessage?.includes("FK_Detalle_Habitacion")) {
+        return res.status(409).json({
+          ok: false,
+          mensaje:
+            "No se puede eliminar la habitación porque tiene reservaciones asociadas",
+        });
+      }
+      if (error.sqlMessage?.includes("FK_Estancia_Habitacion")) {
+        return res.status(409).json({
+          ok: false,
+          mensaje:
+            "No se puede eliminar la habitación porque tiene estancias registradas",
+        });
+      }
+    }
     manejoErroresDB(res, error);
   }
 };
@@ -214,6 +284,54 @@ const cambiarEstadoHabitacion = async (req, res) => {
   }
 };
 
+const obtenerHabitacionesSucias = async (req, res) => {
+  try {
+    const [filas] = await pool.query(
+      `SELECT *
+       FROM v_estado_habitaciones
+       WHERE ID_Estado_Habitacion = 4
+       ORDER BY ID_Piso ASC, Numero_Habitacion ASC`,
+    );
+    res.json({ ok: true, datos: filas });
+  } catch (error) {
+    manejoErroresDB(res, error);
+  }
+};
+
+const marcarHabitacionLimpia = async (req, res) => {
+  try {
+    const [habitaciones] = await pool.query(
+      "SELECT ID_Habitacion, Numero_Habitacion, ID_Estado_Habitacion FROM Habitaciones WHERE ID_Habitacion = ?",
+      [req.params.id],
+    );
+    if (habitaciones.length === 0) {
+      return res
+        .status(404)
+        .json({ ok: false, mensaje: "Habitación no encontrada" });
+    }
+
+    if (habitaciones[0].ID_Estado_Habitacion !== 4) {
+      return res.status(409).json({
+        ok: false,
+        mensaje:
+          "Solo se pueden marcar como limpias las habitaciones en estado Sucia",
+      });
+    }
+
+    await pool.query(
+      "UPDATE Habitaciones SET ID_Estado_Habitacion = 1 WHERE ID_Habitacion = ?",
+      [req.params.id],
+    );
+
+    res.json({
+      ok: true,
+      mensaje: `Habitación ${habitaciones[0].Numero_Habitacion} marcada como limpia y disponible`,
+    });
+  } catch (error) {
+    manejoErroresDB(res, error);
+  }
+};
+
 module.exports = {
   obtenerHabitaciones,
   obtenerHabitacionporID,
@@ -222,4 +340,6 @@ module.exports = {
   eliminarHabitacion,
   obtenerHabitacionesconestado,
   cambiarEstadoHabitacion,
+  obtenerHabitacionesSucias,
+  marcarHabitacionLimpia
 };

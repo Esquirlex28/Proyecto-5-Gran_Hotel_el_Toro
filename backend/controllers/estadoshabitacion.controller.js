@@ -85,6 +85,13 @@ const eliminarEstadoHabitacion = async (req, res) => {
     }
     res.json({ ok: true, mensaje: "Estado eliminado correctamente" });
   } catch (error) {
+    if (error.code === "ER_ROW_IS_REFERENCED_2") {
+      return res.status(409).json({
+        ok: false,
+        mensaje:
+          "No se puede eliminar el estado porque está asignado a una o más habitaciones",
+      });
+    }
     manejoErroresDB(res, error);
   }
 };

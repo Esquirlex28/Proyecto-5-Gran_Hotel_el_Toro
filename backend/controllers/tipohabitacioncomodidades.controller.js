@@ -20,9 +20,13 @@ const obtenerComodidadesPorTipo = async (req, res) => {
       [idTipo],
     );
     if (filas.length === 0) {
-      return res.json({ok: true,datos: [],mensaje: "Este tipo de habitacion no tiene comodidades registradas"});
-}
-    
+      return res.json({
+        ok: true,
+        datos: [],
+        mensaje: "Este tipo de habitacion no tiene comodidades registradas",
+      });
+    }
+
     res.json({ ok: true, datos: filas });
   } catch (error) {
     manejoErroresDB(res, error);
@@ -44,6 +48,17 @@ const agregarComodidad = async (req, res) => {
         .json({ ok: false, mensaje: "La comodidad es obligatoria" });
     }
 
+    const [existente] = await pool.query(
+      "SELECT ID_Tipo_Habitacion_Comodidad FROM Tipo_Habitacion_Comodidades WHERE ID_Tipo_Habitacion = ? AND ID_Comodidad = ?",
+      [ID_Tipo_Habitacion, ID_Comodidad],
+    );
+    if (existente.length > 0) {
+      return res.status(409).json({
+        ok: false,
+        mensaje: "Esta comodidad ya está asignada a este tipo de habitación",
+      });
+    }
+
     const [resultado] = await pool.query(
       "INSERT INTO Tipo_Habitacion_Comodidades (ID_Tipo_Habitacion, ID_Comodidad, Observaciones) VALUES(?,?,?)",
       [ID_Tipo_Habitacion, ID_Comodidad, Observaciones?.trim() || null],
@@ -54,6 +69,18 @@ const agregarComodidad = async (req, res) => {
       id: resultado.insertId,
     });
   } catch (error) {
+    if (error.code === "ER_NO_REFERENCED_ROW_2") {
+      if (error.sqlMessage?.includes("FK_Tipo_Habitacion_Comodidad")) {
+        return res
+          .status(400)
+          .json({ ok: false, mensaje: "El tipo de habitación indicado no existe" });
+      }
+      if (error.sqlMessage?.includes("FK_Comodidad")) {
+        return res
+          .status(400)
+          .json({ ok: false, mensaje: "La comodidad indicada no existe" });
+      }
+    }
     manejoErroresDB(res, error);
   }
 };

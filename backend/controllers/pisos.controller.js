@@ -40,7 +40,7 @@ const crearPiso = async (req, res) => {
         mensaje: "Codigo, nombre y capacidad son obligatorios",
       });
     }
-    if (!(Capacidad_Habitaciones > 0)) {
+    if (!(Number(Capacidad_Habitaciones) > 0)) {
       return res
         .status(400)
         .json({ ok: false, mensaje: "La capacidad debe ser mayor a 0" });
@@ -62,6 +62,11 @@ const crearPiso = async (req, res) => {
       id: resultado.insertId,
     });
   } catch (error) {
+    if (error.code === "ER_DUP_ENTRY") {
+      return res
+        .status(409)
+        .json({ ok: false, mensaje: "Ya existe un piso con ese código" });
+    }
     manejoErroresDB(res, error);
   }
 };
@@ -81,7 +86,7 @@ const editarPiso = async (req, res) => {
         mensaje: "Codigo, nombre y capacidad son obligatorios",
       });
     }
-    if (!(Capacidad_Habitaciones > 0)) {
+    if (!(Number(Capacidad_Habitaciones) > 0)) {
       return res
         .status(400)
         .json({ ok: false, mensaje: "La capacidad debe ser mayor a 0" });
@@ -102,6 +107,11 @@ const editarPiso = async (req, res) => {
     }
     res.json({ ok: true, mensaje: "Piso actualizado correctamente" });
   } catch (error) {
+    if (error.code === "ER_DUP_ENTRY") {
+      return res
+        .status(409)
+        .json({ ok: false, mensaje: "Ya existe un piso con ese código" });
+    }
     manejoErroresDB(res, error);
   }
 };
@@ -117,6 +127,12 @@ const eliminarPiso = async (req, res) => {
     }
     res.json({ ok: true, mensaje: "Piso eliminado correctamente" });
   } catch (error) {
+    if (error.code === "ER_ROW_IS_REFERENCED_2") {
+      return res.status(409).json({
+        ok: false,
+        mensaje: "No se puede eliminar el piso porque tiene habitaciones asignadas",
+      });
+    }
     manejoErroresDB(res, error);
   }
 };
