@@ -311,6 +311,38 @@
     }
   }
 
+  .landing-service-list {
+    grid-column: 1 / -1;
+    list-style: none;
+    padding: 12px 0 0;
+    margin: 12px 0 0;
+    border-top: 1px solid var(--hotel-border);
+    display: grid;
+    gap: 6px;
+    font-size: 0.8rem;
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    span {
+      flex: 1;
+      color: var(--hotel-muted);
+    }
+
+    .landing-service-add {
+      padding: 0 4px;
+      line-height: 1;
+    }
+
+    strong {
+      color: var(--hotel-accent);
+      white-space: nowrap;
+    }
+  }
+
   .landing-service-icon,
   .landing-contact-icon {
     grid-row: 1 / 3;

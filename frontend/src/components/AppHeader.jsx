@@ -13,8 +13,6 @@ import {
   CHeader,
   CHeaderNav,
   CHeaderToggler,
-  CNavLink,
-  CNavItem,
   useColorModes,
 } from '@coreui/react'
 
@@ -22,12 +20,9 @@ import CIcon from '@coreui/icons-react'
 
 import {
   cilAccountLogout,
-  cilBell,
   cilBriefcase,
   cilContrast,
   cilEnvelopeClosed,
-  cilEnvelopeOpen,
-  cilList,
   cilMenu,
   cilMoon,
   cilSun,
@@ -98,41 +93,9 @@ const AppHeader = () => {
           </HotelBadge>
         </div>
 
-        {/* ACCESOS RAPIDOS */}
-
-        <CHeaderNav className="ms-auto">
-          {/* NOTIFICACIONES */}
-
-          <CNavItem>
-            <CNavLink href="#" title="Notificaciones" aria-label="Notificaciones">
-              <CIcon icon={cilBell} size="lg" />
-            </CNavLink>
-          </CNavItem>
-
-          {/* ACTIVIDADES */}
-
-          <CNavItem>
-            <CNavLink href="#" title="Actividades" aria-label="Actividades">
-              <CIcon icon={cilList} size="lg" />
-            </CNavLink>
-          </CNavItem>
-
-          {/* MENSAJES */}
-
-          <CNavItem>
-            <CNavLink href="#" title="Mensajes" aria-label="Mensajes">
-              <CIcon icon={cilEnvelopeOpen} size="lg" />
-            </CNavLink>
-          </CNavItem>
-        </CHeaderNav>
-
         {/* SELECTOR DEL TEMA */}
 
-        <CHeaderNav>
-          <li className="nav-item py-1">
-            <div className="vr h-100 mx-2 text-body text-opacity-75" />
-          </li>
-
+        <CHeaderNav className="ms-auto">
           <CDropdown variant="nav-item" placement="bottom-end">
             <CDropdownToggle caret={false} title="Cambiar tema" aria-label="Cambiar tema">
               {colorMode === 'dark' ? (

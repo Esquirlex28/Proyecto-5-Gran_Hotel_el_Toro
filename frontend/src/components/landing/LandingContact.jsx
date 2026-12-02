@@ -103,7 +103,7 @@ const LandingContact = () => {
 
             <CButton
               as={Link}
-              to="/authentication/register"
+              to="/registro"
               color="primary"
               variant="outline"
             >

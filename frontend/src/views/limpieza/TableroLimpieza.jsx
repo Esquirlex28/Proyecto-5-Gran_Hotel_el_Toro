@@ -188,7 +188,6 @@ const TableroLimpieza = () => {
                                 numero: h.Numero_Habitacion,
                                 tipo: h.Nombre_Tipo,
                                 estado: h.Nombre_Estado,
-                                color: h.Color,
                               }}
                             >
                               <HotelButton

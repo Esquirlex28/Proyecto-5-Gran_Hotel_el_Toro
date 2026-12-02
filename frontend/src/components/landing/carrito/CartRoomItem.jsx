@@ -85,15 +85,17 @@ const CartRoomItem = ({
 
       <div className="cart-room-actions">
 
-        <QuantitySelector
-          value={cantidad}
-          min={1}
-          max={maxCantidad}
-          disabled={disabled || !onQuantityChange}
-          onChange={(valor) =>
-            onQuantityChange?.(habitacion, valor)
-          }
-        />
+        {onQuantityChange && (
+          <QuantitySelector
+            value={cantidad}
+            min={1}
+            max={maxCantidad}
+            disabled={disabled}
+            onChange={(valor) =>
+              onQuantityChange(habitacion, valor)
+            }
+          />
+        )}
 
         <strong className="cart-item-subtotal">
           {moneda(subtotal)}

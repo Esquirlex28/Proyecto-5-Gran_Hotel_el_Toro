@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 
 import {
   CNavbar,
@@ -25,14 +25,16 @@ import * as icons from '@coreui/icons'
 
 import { HotelLogo, HotelAvatar } from '../hotel'
 import { obtenerSesionCliente, cerrarSesionCliente } from '../../service/sesion'
+import { obtenerCarrito, obtenerServiciosCarrito } from '../../service/carrito'
+import { CartButton } from './carrito'
 
 const enlaces = [
-  { nombre: 'Inicio', ruta: '#inicio' },
-  { nombre: 'Habitaciones', ruta: '#habitaciones' },
-  { nombre: 'Servicios', ruta: '#servicios' },
-  { nombre: 'Nosotros', ruta: '#nosotros' },
-  { nombre: 'Galería', ruta: '#galeria' },
-  { nombre: 'Contacto', ruta: '#contacto' },
+  { nombre: 'Inicio', ruta: '/#inicio' },
+  { nombre: 'Habitaciones', ruta: '/#habitaciones' },
+  { nombre: 'Servicios', ruta: '/#servicios' },
+  { nombre: 'Nosotros', ruta: '/#nosotros' },
+  { nombre: 'Galería', ruta: '/#galeria' },
+  { nombre: 'Contacto', ruta: '/#contacto' },
 ]
 
 const LandingHeader = () => {
@@ -41,9 +43,12 @@ const LandingHeader = () => {
   // Cliente que inicio sesion (null = nadie)
   const [cliente, setCliente] = useState(obtenerSesionCliente())
 
+  const navigate = useNavigate()
+
   const salir = () => {
     cerrarSesionCliente()
     setCliente(null)
+    navigate('/')
   }
 
   const { colorMode, setColorMode } = useColorModes(
@@ -118,6 +123,12 @@ const LandingHeader = () => {
               />
             </CButton>
 
+            <CartButton
+              cantidad={obtenerCarrito().length + obtenerServiciosCarrito().length}
+              showLabel={false}
+              onClick={() => navigate('/carrito')}
+            />
+
             {cliente ? (
               <CDropdown variant="nav-item" placement="bottom-end">
                 <CDropdownToggle caret={false} title="Mi cuenta" aria-label="Mi cuenta">
@@ -141,6 +152,11 @@ const LandingHeader = () => {
 
                   <CDropdownDivider />
 
+                  <CDropdownItem as={Link} to="/mi-cuenta" className="d-flex align-items-center">
+                    <CIcon icon={icons.cilUser} className="me-2" />
+                    Mi cuenta
+                  </CDropdownItem>
+
                   <CDropdownItem
                     as="button"
                     type="button"
@@ -160,7 +176,7 @@ const LandingHeader = () => {
 
             <CButton
               as="a"
-              href="#reservaciones"
+              href="/#reservaciones"
               color="primary"
               onClick={() => setVisible(false)}
             >

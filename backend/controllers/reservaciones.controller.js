@@ -29,7 +29,7 @@ const listarReservaciones = async (req, res) => {
         reservaciones.length === 0
           ? "No se encontraron reservaciones con esos filtros"
           : "Reservaciones obtenidas correctamente",
-      data: reservaciones,
+      datos: reservaciones,
     });
   } catch (error) {
     manejoErroresDB(res, error);
@@ -51,7 +51,7 @@ const listarReservacionesporid = async (req, res) => {
 
     return res.status(200).json({
       ok: true,
-      data: reservaciones,
+      datos: reservaciones,
     });
   } catch (error) {
     manejoErroresDB(res, error);
@@ -192,7 +192,7 @@ const crearReservacion = async (req, res) => {
     return res.status(201).json({
       ok: true,
       mensaje: "Reservación creada",
-      data: { ID_Reservacion: idReservacion, Codigo_Reservacion: codigo },
+      datos: { ID_Reservacion: idReservacion, Codigo_Reservacion: codigo },
     });
   } catch (error) {
     if (conexion) await conexion.rollback();
@@ -284,7 +284,7 @@ const habitacionesLibresEntreFechasYCapacidad = async (req, res) => {
         habitaciones.length === 0
           ? "No se encontraron habitaciones disponibles para esas fechas"
           : "habitaciones obtenidas correctamente",
-      data: habitaciones,
+      datos: habitaciones,
     });
   } catch (error) {
     manejoErroresDB(res, error);
@@ -326,6 +326,12 @@ const cancelarReservacion = async (req, res) => {
   [id],
 );
 
+    // Los servicios reservados pendientes quedan Cancelados (Estado 3)
+    await pool.query(
+      "UPDATE Reservacion_Servicios SET Estado = 3 WHERE ID_Reservacion = ? AND Estado = 1",
+      [id],
+    );
+
     const [reservacion] = await pool.query(
       "SELECT Monto_Anticipo FROM Reservaciones WHERE ID_Reservacion = ?",
       [id],
@@ -338,7 +344,7 @@ const cancelarReservacion = async (req, res) => {
         anticipo > 0
           ? `Reservación cancelada. Se le reembolsará su anticipo de L ${anticipo.toFixed(2)}`
           : "Reservación cancelada",
-      data: { reembolsoPendiente: anticipo },
+      datos: { reembolsoPendiente: anticipo },
     });
   } catch (error) {
     manejoErroresDB(res, error);

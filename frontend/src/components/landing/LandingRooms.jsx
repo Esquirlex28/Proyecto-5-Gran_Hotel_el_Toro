@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 
 import {
   CContainer,
@@ -41,6 +42,7 @@ const LandingRooms = () => {
 
     if (!tipo) {
       tipo = {
+        id: h.ID_Tipo_Habitacion,
         nombre: h.Nombre_Tipo,
         capacidad: h.Capacidad_Maxima,
         tarifa: h.Tarifa_Base,
@@ -130,14 +132,14 @@ const LandingRooms = () => {
 
                 <CCardFooter>
                   <CButton
-                    as="a"
-                    href="#reservaciones"
+                    as={Link}
+                    to={`/habitacion/${t.id}`}
                     color="primary"
                     variant="outline"
                     size="sm"
                     className="w-100"
                   >
-                    Consultar
+                    Ver detalles
                   </CButton>
                 </CCardFooter>
               </CCard>

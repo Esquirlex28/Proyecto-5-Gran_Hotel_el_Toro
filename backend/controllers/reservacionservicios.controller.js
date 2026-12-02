@@ -135,7 +135,7 @@ const crearServicioReservacion = async (req, res) => {
     return res.status(201).json({
       ok: true,
       mensaje: "Servicio agregado a la reservación",
-      data: {
+      datos: {
         ID_Reservacion_Servicio: resultado.insertId,
         Precio_Unitario: precioUnitario,
         Total_Servicio: totalServicio,
@@ -217,7 +217,7 @@ const editarServicioReservacion = async (req, res) => {
     res.json({
       ok: true,
       mensaje: "Servicio de reservación actualizado correctamente",
-      data: {
+      datos: {
         Cantidad: Number(Cantidad),
         Precio_Unitario: precioUnitario,
         Total_Servicio: totalServicio,
