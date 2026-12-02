@@ -6,16 +6,7 @@ const obtenerComodidadesPorTipo = async (req, res) => {
     const { idTipo } = req.params;
 
     const [filas] = await pool.query(
-      `
-      SELECT 
-        thc.ID_Tipo_Habitacion_Comodidad,
-        th.Nombre_Tipo,
-        c.Nombre_Comodidad,
-        thc.Observaciones
-      FROM Tipo_Habitacion_Comodidades thc
-      INNER JOIN Tipos_Habitacion th ON thc.ID_Tipo_Habitacion = th.ID_Tipo_Habitacion
-      INNER JOIN Catalogo_Comodidades c ON thc.ID_Comodidad = c.ID_Comodidad
-      WHERE thc.ID_Tipo_Habitacion = ?
+      `SELECT * FROM v_comodidades_tipo WHERE ID_Tipo_Habitacion = ?
       `,
       [idTipo],
     );
