@@ -77,8 +77,7 @@ const RackHabitaciones = () => {
       }
     })
 
-    // numeric: true ordena "Piso 2" antes que "Piso 10"
-    return lista.sort((a, b) => String(a).localeCompare(String(b), 'es', { numeric: true }))
+    return lista
   }
 
   const estados = valoresUnicos('Nombre_Estado')
@@ -115,9 +114,7 @@ const RackHabitaciones = () => {
     setFiltroPiso('')
   }
 
-  // El color de cada estado sale de la columna Color de la vista
-  const colorDeEstado = (estado) =>
-    colorRack(habitaciones.find((h) => h.Nombre_Estado === estado)?.Color)
+  const colorDeEstado = (estado) => colorRack(estado)
 
   const abrirModal = (h) => {
     setSeleccionada(h)
@@ -277,7 +274,6 @@ const RackHabitaciones = () => {
                               numero: h.Numero_Habitacion,
                               tipo: h.Nombre_Tipo,
                               estado: h.Nombre_Estado,
-                              color: h.Color,
                               huesped: h.Huesped_Actual,
                               personas: h.Personas,
                               salida: formatearFecha(h.Fecha_Salida_Esperada),

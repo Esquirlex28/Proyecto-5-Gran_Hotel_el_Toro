@@ -127,6 +127,60 @@ export const getComodidadesPorTipo = (idTipo) => peticionGet(`/tipohabitacioncom
 export const postComodidadTipo = (peticion) => peticionPost('/tipohabitacioncomodidades', peticion)
 export const deleteComodidadTipo = (id) => peticionDelete(`/tipohabitacioncomodidades/${id}`)
 
+/* Dashboard gerencial */
+
+export const getOcupacionMensual = (anio, mes) =>
+  peticionGet(`/dashboard/ocupacion?anio=${anio}&mes=${mes}`)
+export const getIngresosMensuales = () => peticionGet('/dashboard/ingresos')
+
+/* Reservaciones */
+
+export const getReservaciones = () => peticionGet('/reservaciones')
+export const getReservacionesHuesped = (idHuesped) =>
+  peticionGet(`/reservaciones?idHuesped=${idHuesped}`)
+export const getHabitacionesLibres = (entrada, salida, capacidad) =>
+  peticionGet(
+    `/reservaciones/disponibles?Fecha_Entrada_Esperada=${entrada}&Fecha_Salida_Esperada=${salida}&Capacidad_Maxima=${capacidad}`,
+  )
+export const postReservacion = (peticion) => peticionPost('/reservaciones', peticion)
+export const patchCancelarReservacion = (id) => peticionPatch(`/reservaciones/${id}/cancelar`)
+
+/* Estancias (check-in y check-out) */
+
+export const getEstancias = () => peticionGet('/estancias')
+export const getEstanciasActivas = () => peticionGet('/estancias?activas=1')
+export const postCheckIn = (peticion) => peticionPost('/estancias/checkin', peticion)
+
+/* Acompanantes */
+
+export const postAcompanante = (peticion) => peticionPost('/acompanantes', peticion)
+
+/* Consumos a la habitacion */
+
+export const getConsumosEstancia = (idEstancia) => peticionGet(`/consumos/estancia/${idEstancia}`)
+export const postConsumo = (peticion) => peticionPost('/consumos', peticion)
+export const deleteConsumo = (id) => peticionDelete(`/consumos/${id}`)
+
+/* Categorias de servicios */
+
+export const getCategoriasServicios = () => peticionGet('/categoriasservicios')
+export const getCategoriaServicio = (id) => peticionGet(`/categoriasservicios/${id}`)
+export const postCategoriaServicio = (peticion) => peticionPost('/categoriasservicios', peticion)
+export const putCategoriaServicio = (id, peticion) =>
+  peticionPut(`/categoriasservicios/${id}`, peticion)
+export const deleteCategoriaServicio = (id) => peticionDelete(`/categoriasservicios/${id}`)
+
+/* Servicios adicionales */
+
+export const getServiciosAdicionales = () => peticionGet('/serviciosadicionales')
+export const getServicioAdicional = (id) => peticionGet(`/serviciosadicionales/${id}`)
+export const getServiciosPrereservables = () => peticionGet('/serviciosadicionales/prereservables')
+export const postServicioReservacion = (peticion) => peticionPost('/reservacionservicios', peticion)
+export const postServicioAdicional = (peticion) => peticionPost('/serviciosadicionales', peticion)
+export const putServicioAdicional = (id, peticion) =>
+  peticionPut(`/serviciosadicionales/${id}`, peticion)
+export const deleteServicioAdicional = (id) => peticionDelete(`/serviciosadicionales/${id}`)
+
 /* Correlativos SAR */
 
 export const getCorrelativosSar = () => peticionGet('/correlativossar')
@@ -134,6 +188,26 @@ export const getCorrelativoSar = (id) => peticionGet(`/correlativossar/${id}`)
 export const postCorrelativoSar = (peticion) => peticionPost('/correlativossar', peticion)
 export const putCorrelativoSar = (id, peticion) => peticionPut(`/correlativossar/${id}`, peticion)
 export const deleteCorrelativoSar = (id) => peticionDelete(`/correlativossar/${id}`)
+
+/* Facturas */
+
+export const getFacturas = () => peticionGet('/facturas')
+export const getFactura = (id) => peticionGet(`/facturas/${id}`)
+export const getEstadoCuenta = (idEstancia, descuento) =>
+  peticionGet(`/facturas/estado-cuenta/${idEstancia}?descuento=${descuento}`)
+export const postFactura = (peticion) => peticionPost('/facturas', peticion)
+export const deleteFactura = (id) => peticionDelete(`/facturas/${id}`)
+
+/* Pagos */
+
+export const getPagos = () => peticionGet('/pagos')
+export const getPagosFactura = (idFactura) => peticionGet(`/pagos/factura/${idFactura}`)
+export const postPago = (peticion) => peticionPost('/pagos', peticion)
+export const deletePago = (id) => peticionDelete(`/pagos/${id}`)
+
+/* Metodos de pago (catalogo fijo: solo se leen los activos para registrar pagos) */
+
+export const getMetodosPagoActivos = () => peticionGet('/metodospago?activos=1')
 
 /* LoginEmpledo */
 
@@ -143,3 +217,10 @@ export const postLoginEmpleado = (peticion) => peticionPost('/auth/empleados/log
 
 export const postLoginCliente = (peticion) => peticionPost('/auth/clientes/login', peticion)
 export const postRegistroCliente = (peticion) => peticionPost('/auth/clientes/registro', peticion)
+export const putUsuarioCliente = (id, peticion) => peticionPut(`/auth/clientes/${id}`, peticion)
+
+/* Tarjetas del cliente (Mi cuenta) */
+
+export const getTarjetasHuesped = (idHuesped) => peticionGet(`/tarjetas/huesped/${idHuesped}`)
+export const postTarjeta = (peticion) => peticionPost('/tarjetas', peticion)
+export const deleteTarjeta = (id) => peticionDelete(`/tarjetas/${id}`)

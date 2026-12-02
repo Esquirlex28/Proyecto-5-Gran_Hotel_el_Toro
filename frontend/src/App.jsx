@@ -29,22 +29,14 @@ const LandingPage = React.lazy(() => import('./views/landing/LandingPage'))
 
 // Pages
 const Login = React.lazy(() => import('./views/authentication/login/Login'))
-const Register = React.lazy(() => import('./views/authentication/register/Register'))
 
 // Login y registro de clientes (landing)
 const LoginCliente = React.lazy(() => import('./views/authentication/cliente/LoginCliente'))
 const RegistroCliente = React.lazy(() => import('./views/authentication/cliente/RegistroCliente'))
-const ResetPassword = React.lazy(
-  () => import('./views/authentication/reset-password/ResetPassword'),
-)
-const ChangePassword = React.lazy(
-  () => import('./views/authentication/change-password/ChangePassword'),
-)
-const PasswordChanged = React.lazy(
-  () => import('./views/authentication/password-changed/PasswordChanged'),
-)
-const Page404 = React.lazy(() => import('./views/error-pages/page404/Page404'))
-const Page500 = React.lazy(() => import('./views/error-pages/page500/Page500'))
+const MiCuenta = React.lazy(() => import('./views/landing/MiCuenta'))
+const DetalleHabitacion = React.lazy(() => import('./views/landing/DetalleHabitacion'))
+const Carrito = React.lazy(() => import('./views/landing/Carrito'))
+const Pago = React.lazy(() => import('./views/landing/Pago'))
 
 /**
  * Main Application Component
@@ -101,32 +93,10 @@ const App = () => {
           <Route exact path="/login" name="Login Page" element={<Login />} />
           <Route exact path="/login-cliente" name="Login Cliente" element={<LoginCliente />} />
           <Route exact path="/registro" name="Registro Cliente" element={<RegistroCliente />} />
-          <Route
-            exact
-            path="/authentication/register"
-            name="Register Page"
-            element={<Register />}
-          />
-          <Route
-            exact
-            path="/authentication/reset-password"
-            name="Reset Password Page"
-            element={<ResetPassword />}
-          />
-          <Route
-            exact
-            path="/authentication/change-password"
-            name="Change Password Page"
-            element={<ChangePassword />}
-          />
-          <Route
-            exact
-            path="/authentication/password-changed"
-            name="Password Changed Page"
-            element={<PasswordChanged />}
-          />
-          <Route exact path="/error-pages/404" name="Page 404" element={<Page404 />} />
-          <Route exact path="/error-pages/500" name="Page 500" element={<Page500 />} />
+          <Route exact path="/mi-cuenta" name="Mi cuenta" element={<MiCuenta />} />
+          <Route path="/habitacion/:idTipo" name="Habitacion" element={<DetalleHabitacion />} />
+          <Route exact path="/carrito" name="Carrito" element={<Carrito />} />
+          <Route exact path="/pago" name="Pago" element={<Pago />} />
           <Route path="*" name="Home" element={<DefaultLayout />} />
         </Routes>
       </Suspense>

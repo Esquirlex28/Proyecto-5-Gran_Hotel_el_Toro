@@ -13,15 +13,23 @@ const InvoiceTotals = ({
   gravado = 0,
   isv = 0,
   turismo = 0,
+  impuestos,
   total = 0,
 }) => {
+  const filasImpuesto =
+    impuestos !== undefined
+      ? [['Impuestos', impuestos]]
+      : [
+          ['Impuesto sobre ventas', isv],
+          ['Impuesto de turismo', turismo],
+        ]
+
   const filas = [
     ['Subtotal', subtotal],
     ['Descuentos', descuentos],
     ['Importe exento', exento],
     ['Importe gravado', gravado],
-    ['Impuesto sobre ventas', isv],
-    ['Impuesto de turismo', turismo],
+    ...filasImpuesto,
   ]
 
   return (

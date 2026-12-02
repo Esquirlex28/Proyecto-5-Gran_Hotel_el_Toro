@@ -383,10 +383,21 @@ const emitirFactura = async (req, res) => {
       [ID_Estancia]
     );
 
-    await connection.query(
-      'UPDATE Reservaciones SET Estado = 3 WHERE ID_Reservacion = ?',
+    // Habitaciones de la reservacion que siguen ocupadas o que todavia no hacen check-in
+    const [pendientes] = await connection.query(
+      `SELECT d.ID_Habitacion
+       FROM Detalle_Reservacion d
+       LEFT JOIN Estancias e ON e.ID_Reservacion = d.ID_Reservacion AND e.ID_Habitacion = d.ID_Habitacion
+       WHERE d.ID_Reservacion = ? AND (e.ID_Estancia IS NULL OR e.Fecha_Salida IS NULL)`,
       [estancia.ID_Reservacion]
     );
+
+    if (pendientes.length === 0) {
+      await connection.query(
+        'UPDATE Reservaciones SET Estado = 3 WHERE ID_Reservacion = ?',
+        [estancia.ID_Reservacion]
+      );
+    }
 
     await connection.query(
       `UPDATE Habitaciones 

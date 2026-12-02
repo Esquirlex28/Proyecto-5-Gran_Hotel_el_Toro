@@ -43,7 +43,12 @@ const RoomAvailability = ({
   salida = '',
   selectedId,
   onSelect,
+  // Seleccion multiple: lista de ids marcados y funcion para marcar/desmarcar
+  selectedIds,
+  onToggle,
 }) => {
+  const multiple = Array.isArray(selectedIds)
+
   if (!entrada || !salida || salida <= entrada) {
     return (
       <HotelAlert color="info">
@@ -100,8 +105,9 @@ const RoomAvailability = ({
 
           const seleccionada =
             disponible &&
-            String(selectedId) ===
-              String(habitacion.id)
+            (multiple
+              ? selectedIds.some((id) => String(id) === String(habitacion.id))
+              : String(selectedId) === String(habitacion.id))
 
           return (
             <CCol
@@ -148,7 +154,7 @@ const RoomAvailability = ({
                   type="button"
                   className="w-100"
                   disabled={
-                    !disponible || seleccionada
+                    !disponible || (seleccionada && !multiple)
                   }
                   variant={
                     seleccionada
@@ -156,11 +162,15 @@ const RoomAvailability = ({
                       : 'outline'
                   }
                   onClick={() =>
-                    onSelect?.(habitacion)
+                    multiple
+                      ? onToggle?.(habitacion)
+                      : onSelect?.(habitacion)
                   }
                 >
                   {seleccionada
-                    ? 'Seleccionada'
+                    ? multiple
+                      ? 'Quitar'
+                      : 'Seleccionada'
                     : disponible
                       ? 'Seleccionar'
                       : 'No disponible'}

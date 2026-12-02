@@ -8,6 +8,27 @@ const moneda = (valor) =>
   })
 
 const InvoiceDetails = ({ detalles = [] }) => {
+  const columnasImpuesto = detalles.some((item) => item.impuesto !== undefined)
+    ? [
+        {
+          key: 'impuesto',
+          label: 'Impuesto',
+          render: (item) => `${moneda(item.impuesto)} (${Number(item.porcentaje)}%)`,
+        },
+      ]
+    : [
+        {
+          key: 'isv',
+          label: 'ISV',
+          render: (item) => moneda(item.isv),
+        },
+        {
+          key: 'turismo',
+          label: 'Turismo',
+          render: (item) => moneda(item.turismo),
+        },
+      ]
+
   const columns = [
     {
       key: 'descripcion',
@@ -27,16 +48,7 @@ const InvoiceDetails = ({ detalles = [] }) => {
       label: 'Descuento',
       render: (item) => moneda(item.descuentos),
     },
-    {
-      key: 'isv',
-      label: 'ISV',
-      render: (item) => moneda(item.isv),
-    },
-    {
-      key: 'turismo',
-      label: 'Turismo',
-      render: (item) => moneda(item.turismo),
-    },
+    ...columnasImpuesto,
     {
       key: 'total',
       label: 'Total',

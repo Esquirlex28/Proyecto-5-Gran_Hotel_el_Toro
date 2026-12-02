@@ -1,10 +1,17 @@
 const pool = require("../config/db");
 const manejoErroresDB = require("../utils/manejoErroresDB");
 
+// GET /estancias            -> todas las estancias
+// GET /estancias?activas=1  -> solo las que no tienen check-out (para consumos y check-out)
 const listarEstancias = async (req, res) => {
   try {
-    const [filas] = await pool.query("SELECT * FROM Estancias");
-    return res.status(200).json({ ok: true, data: filas });
+    const soloActivas = req.query.activas === "1";
+    const [filas] = await pool.query(
+      `SELECT * FROM v_estancias_detalle
+       ${soloActivas ? "WHERE Fecha_Salida IS NULL" : ""}
+       ORDER BY Fecha_Entrada DESC`,
+    );
+    return res.status(200).json({ ok: true, datos: filas });
   } catch (error) {
     manejoErroresDB(res, error);
   }
@@ -13,7 +20,7 @@ const listarEstancias = async (req, res) => {
 const listarEstanciaPorId = async (req, res) => {
   try {
     const [filas] = await pool.query(
-      "SELECT * FROM Estancias WHERE ID_Estancia = ?",
+      "SELECT * FROM v_estancias_detalle WHERE ID_Estancia = ?",
       [req.params.id],
     );
 
@@ -23,7 +30,7 @@ const listarEstanciaPorId = async (req, res) => {
         .json({ ok: false, mensaje: "Estancia no encontrada" });
     }
 
-    return res.status(200).json({ ok: true, data: filas[0] });
+    return res.status(200).json({ ok: true, datos: filas[0] });
   } catch (error) {
     manejoErroresDB(res, error);
   }
@@ -111,6 +118,22 @@ const checkInEstancia = async (req, res) => {
       [ID_Huesped, ID_Reservacion, ahora, ID_Empleado, ID_Habitacion],
     );
 
+    // Los servicios reservados pendientes (Estado 1) pasan a ser consumos de esta estancia
+    // para que se cobren en la factura; quedan como Realizados (Estado 2)
+    const [serviciosCargados] = await conexion.query(
+      `INSERT INTO Consumos_Huesped
+       (ID_Estancia, ID_Servicio_Adicional, ID_Empleado, Cantidad_Consumo, Precio_Unitario, Total_Consumo)
+       SELECT ?, ID_Servicio_Adicional, ?, Cantidad, Precio_Unitario, Total_Servicio
+       FROM Reservacion_Servicios
+       WHERE ID_Reservacion = ? AND Estado = 1`,
+      [resultado.insertId, ID_Empleado, ID_Reservacion],
+    );
+
+    await conexion.query(
+      "UPDATE Reservacion_Servicios SET Estado = 2 WHERE ID_Reservacion = ? AND Estado = 1",
+      [ID_Reservacion],
+    );
+
     await conexion.query(
       "UPDATE Habitaciones SET ID_Estado_Habitacion = 3 WHERE ID_Habitacion = ?",
       [ID_Habitacion],
@@ -124,8 +147,11 @@ const checkInEstancia = async (req, res) => {
     await conexion.commit();
     return res.status(201).json({
       ok: true,
-      mensaje: "Check-in completado",
-      data: { id: resultado.insertId },
+      mensaje:
+        serviciosCargados.affectedRows > 0
+          ? `Check-in completado. Se cargaron ${serviciosCargados.affectedRows} servicios reservados a la cuenta`
+          : "Check-in completado",
+      datos: { id: resultado.insertId },
     });
   } catch (error) {
     if (conexion) await conexion.rollback();
@@ -221,7 +247,7 @@ const checkOutEstancia = async (req, res) => {
     return res.status(200).json({
       ok: true,
       mensaje: "Check-out completado",
-      data: { id: idEstancia },
+      datos: { id: idEstancia },
     });
   } catch (error) {
     if (conexion) await conexion.rollback();

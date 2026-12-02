@@ -178,7 +178,7 @@ const crearConsumo = async (req, res) => {
     return res.status(201).json({
       ok: true,
       mensaje: "Consumo registrado correctamente",
-      data: {
+      datos: {
         ID_Consumo: resultado.insertId,
         Precio_Unitario: precioUnitario,
         Total_Consumo: totalConsumo,
@@ -266,7 +266,7 @@ const editarConsumo = async (req, res) => {
     res.json({
       ok: true,
       mensaje: "Consumo actualizado correctamente",
-      data: {
+      datos: {
         Cantidad_Consumo: Number(Cantidad_Consumo),
         Precio_Unitario: precioUnitario,
         Total_Consumo: totalConsumo,

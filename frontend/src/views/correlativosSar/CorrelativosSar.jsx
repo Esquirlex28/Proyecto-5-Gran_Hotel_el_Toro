@@ -19,8 +19,7 @@ import {
 
 import { getCorrelativosSar, deleteCorrelativoSar } from '../../service/api'
 
-// El backend manda las fechas DATE como texto ISO: solo se muestra la parte AAAA-MM-DD
-const formatearFecha = (fecha) => (fecha ? String(fecha).slice(0, 10) : '—')
+const formatearFecha = (fecha) => (fecha ? String(fecha).split('T')[0] : '—')
 
 const CorrelativosSar = () => {
   const navigate = useNavigate()
@@ -30,11 +29,9 @@ const CorrelativosSar = () => {
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
 
-  // ELIMINAR: rango seleccionado (null = confirmacion cerrada)
   const [correlativoEliminar, setCorrelativoEliminar] = useState(null)
   const [eliminando, setEliminando] = useState(false)
 
-  // RESULTADO DEL DELETE: null = sin mostrar, { ok, mensaje } = mostrar modal
   const [resultado, setResultado] = useState(null)
 
   // OBTENER RANGOS SAR DESDE EL BACKEND
@@ -62,14 +59,12 @@ const CorrelativosSar = () => {
     setEliminando(true)
 
     deleteCorrelativoSar(correlativoEliminar.ID_Correlativo_SAR)
-      // El backend responde { ok, mensaje } tanto si sale bien como si falla
       .then((res) => {
         setResultado({
           ok: Boolean(res.ok),
           mensaje: res.mensaje || (res.ok ? 'Rango SAR eliminado.' : 'No fue posible eliminar.'),
         })
 
-        // Si se elimino, se vuelve a pedir la lista para que ya no aparezca
         if (res.ok) {
           cargarCorrelativos()
         }

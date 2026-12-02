@@ -11,17 +11,20 @@ import {
 } from '@coreui/icons'
 
 import { HotelLogo } from '../hotel'
+import { obtenerSesionCliente } from '../../service/sesion'
 
 const enlaces = [
-  { nombre: 'Inicio', ruta: '#inicio' },
-  { nombre: 'Habitaciones', ruta: '#habitaciones' },
-  { nombre: 'Servicios', ruta: '#servicios' },
-  { nombre: 'Nosotros', ruta: '#nosotros' },
-  { nombre: 'Galería', ruta: '#galeria' },
-  { nombre: 'Contacto', ruta: '#contacto' },
+  { nombre: 'Inicio', ruta: '/#inicio' },
+  { nombre: 'Habitaciones', ruta: '/#habitaciones' },
+  { nombre: 'Servicios', ruta: '/#servicios' },
+  { nombre: 'Nosotros', ruta: '/#nosotros' },
+  { nombre: 'Galería', ruta: '/#galeria' },
+  { nombre: 'Contacto', ruta: '/#contacto' },
 ]
 
 const LandingFooter = () => {
+  const cliente = obtenerSesionCliente()
+
   return (
     <footer className="landing-footer">
       <CContainer>
@@ -70,20 +73,38 @@ const LandingFooter = () => {
 
             <ul className="landing-footer-links">
 
-              <li>
-                <Link to="/authentication/login">
-                  Iniciar sesión
-                </Link>
-              </li>
+              {cliente ? (
+                <>
+                  <li>
+                    <Link to="/mi-cuenta">
+                      Mi cuenta
+                    </Link>
+                  </li>
+
+                  <li>
+                    <Link to="/carrito">
+                      Mi carrito
+                    </Link>
+                  </li>
+                </>
+              ) : (
+                <>
+                  <li>
+                    <Link to="/login-cliente">
+                      Iniciar sesión
+                    </Link>
+                  </li>
+
+                  <li>
+                    <Link to="/registro">
+                      Crear una cuenta
+                    </Link>
+                  </li>
+                </>
+              )}
 
               <li>
-                <Link to="/authentication/register">
-                  Crear una cuenta
-                </Link>
-              </li>
-
-              <li>
-                <a href="#reservaciones">
+                <a href="/#reservaciones">
                   Planificar mi estancia
                 </a>
               </li>
@@ -130,7 +151,7 @@ const LandingFooter = () => {
             Todos los derechos reservados.
           </p>
 
-          <a href="#inicio">
+          <a href="/#inicio">
             Volver al inicio
             <CIcon icon={cilArrowTop} className="ms-2" />
           </a>

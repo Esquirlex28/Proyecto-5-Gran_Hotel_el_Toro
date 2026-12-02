@@ -16,6 +16,8 @@ import CIcon from '@coreui/icons-react'
 
 import { cilCalendar, cilSearch } from '@coreui/icons'
 
+import { guardarGrupo, obtenerGrupo, quitarGrupo } from '../../service/carrito'
+
 const LandingBooking = () => {
   const navigate = useNavigate()
 
@@ -25,12 +27,13 @@ const LandingBooking = () => {
     .toISOString()
     .split('T')[0]
 
+  const [grupo, setGrupo] = useState(obtenerGrupo())
+
   const [reserva, setReserva] = useState({
-    entrada: '',
-    salida: '',
-    adultos: '2',
-    ninos: '0',
-    habitaciones: '1',
+    entrada: grupo?.llegada || '',
+    salida: grupo?.salida || '',
+    adultos: grupo?.adultos || '2',
+    ninos: grupo?.ninos || '0',
   })
 
   const [error, setError] = useState('')
@@ -64,9 +67,19 @@ const LandingBooking = () => {
       return
     }
 
-    sessionStorage.setItem('hotelReservaPreliminar', JSON.stringify(reserva))
+    const nuevoGrupo = {
+      llegada: reserva.entrada,
+      salida: reserva.salida,
+      adultos: reserva.adultos,
+      ninos: reserva.ninos,
+      personas: Number(reserva.adultos) + Number(reserva.ninos),
+    }
 
-    navigate('/authentication/login')
+    guardarGrupo(nuevoGrupo)
+    setGrupo(nuevoGrupo)
+
+    navigate('/#habitaciones')
+    document.getElementById('habitaciones')?.scrollIntoView({ behavior: 'smooth' })
   }
 
   return (
@@ -84,11 +97,35 @@ const LandingBooking = () => {
 
           {error && <CAlert color="danger">{error}</CAlert>}
 
+          {grupo && (
+            <CAlert
+              color="info"
+              className="d-flex justify-content-between align-items-center flex-wrap gap-2"
+            >
+              <span>
+                Reservando para <strong>{grupo.personas} personas</strong> del {grupo.llegada} al{' '}
+                {grupo.salida}.
+              </span>
+
+              <CButton
+                color="info"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  quitarGrupo()
+                  setGrupo(null)
+                }}
+              >
+                Quitar grupo
+              </CButton>
+            </CAlert>
+          )}
+
           <CForm onSubmit={handleSubmit}>
             <CRow className="g-3 align-items-end">
               {/* FECHA DE ENTRADA */}
 
-              <CCol xs={12} md={6} xl={2}>
+              <CCol xs={12} md={6} xl={3}>
                 <CFormInput
                   type="date"
                   name="entrada"
@@ -102,7 +139,7 @@ const LandingBooking = () => {
 
               {/* FECHA DE SALIDA */}
 
-              <CCol xs={12} md={6} xl={2}>
+              <CCol xs={12} md={6} xl={3}>
                 <CFormInput
                   type="date"
                   name="salida"
@@ -123,7 +160,7 @@ const LandingBooking = () => {
                   value={reserva.adultos}
                   onChange={handleChange}
                 >
-                  {[1, 2, 3, 4, 5, 6].map((n) => (
+                  {Array.from({ length: 20 }, (_, i) => i + 1).map((n) => (
                     <option key={n} value={n}>
                       {n}
                     </option>
@@ -140,24 +177,7 @@ const LandingBooking = () => {
                   value={reserva.ninos}
                   onChange={handleChange}
                 >
-                  {[0, 1, 2, 3, 4].map((n) => (
-                    <option key={n} value={n}>
-                      {n}
-                    </option>
-                  ))}
-                </CFormSelect>
-              </CCol>
-
-              {/* CANTIDAD DE HABITACIONES */}
-
-              <CCol xs={12} md={4} xl={2}>
-                <CFormSelect
-                  label="Habitaciones"
-                  name="habitaciones"
-                  value={reserva.habitaciones}
-                  onChange={handleChange}
-                >
-                  {[1, 2, 3, 4, 5].map((n) => (
+                  {Array.from({ length: 11 }, (_, i) => i).map((n) => (
                     <option key={n} value={n}>
                       {n}
                     </option>

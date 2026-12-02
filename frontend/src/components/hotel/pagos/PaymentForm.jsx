@@ -5,11 +5,13 @@ import HotelCard from '../HotelCard'
 import HotelInput from '../HotelInput'
 import HotelButton from '../HotelButton'
 import HotelAlert from '../HotelAlert'
+import HotelSelect from '../HotelSelect'
 
 import PaymentMethodSelector from './PaymentMethodSelector'
 
 const PaymentForm = ({
   metodos = [],
+  tarjetas = [],
   saldoPendiente = 0,
   onSubmit,
   loading = false,
@@ -18,6 +20,7 @@ const PaymentForm = ({
   const [monto, setMonto] = useState('')
   const [recibido, setRecibido] = useState('')
   const [referencia, setReferencia] = useState('')
+  const [tarjetaId, setTarjetaId] = useState('')
   const [error, setError] = useState('')
 
   const metodo = metodos.find(
@@ -27,6 +30,10 @@ const PaymentForm = ({
   )
 
   const efectivo = metodo?.tipo === 'EFECTIVO'
+
+  const conTarjeta = Boolean(metodo?.tipoTarjeta)
+  const tarjetasMetodo = conTarjeta ? tarjetas.filter((t) => t.tipo === metodo.tipoTarjeta) : []
+  const tarjeta = tarjetasMetodo.find((t) => String(t.id) === tarjetaId)
 
   const cambio = efectivo
     ? Math.max(
@@ -72,11 +79,17 @@ const PaymentForm = ({
 
     onSubmit?.({
       metodoId: metodo.id,
-      metodo: metodo.nombre,
+      metodo: tarjeta
+        ? `${metodo.nombre} (${tarjeta.etiqueta})`
+        : conTarjeta
+          ? `${metodo.nombre} (terminal POS)`
+          : metodo.nombre,
       monto: Math.round(valor * 100) / 100,
       recibido: efectivo ? efectivoRecibido : null,
       cambio: efectivo ? cambio : null,
-      referencia: efectivo ? null : referencia.trim(),
+      referencia: efectivo ? null : referencia.trim() || null,
+      idTarjeta: tarjeta ? tarjeta.id : null,
+      esTarjeta: conTarjeta,
     })
   }
 
@@ -96,6 +109,7 @@ const PaymentForm = ({
                 setMetodoId(valor)
                 setRecibido('')
                 setReferencia('')
+                setTarjetaId('')
                 setError('')
               }}
             />
@@ -132,10 +146,27 @@ const PaymentForm = ({
             </CCol>
           )}
 
+          {conTarjeta && (
+            <CCol md={6}>
+              <HotelSelect
+                label="Tarjeta"
+                value={tarjetaId}
+                onChange={(e) => setTarjetaId(e.target.value)}
+              >
+                <option value="">Terminal POS (tarjeta no registrada)</option>
+                {tarjetasMetodo.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.etiqueta}
+                  </option>
+                ))}
+              </HotelSelect>
+            </CCol>
+          )}
+
           {metodo && !efectivo && (
             <CCol md={6}>
               <HotelInput
-                label="Referencia de la transacción"
+                label={metodo.requiereReferencia ? "Referencia de la transacción" : "Código de autorización (opcional)"}
                 value={referencia}
                 onChange={(e) => setReferencia(e.target.value)}
                 required={Boolean(metodo.requiereReferencia)}

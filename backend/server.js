@@ -41,6 +41,7 @@ app.use('/api/facturas', require('./routes/facturas.routes'));
 app.use('/api/tarjetas', require('./routes/tarjetas.routes'));
 app.use('/api/correlativossar', require('./routes/correlativossar.routes'));
 app.use('/api/pagos', require('./routes/pagos.routes'));
+app.use('/api/dashboard', require('./routes/dashboard.routes'));
 
 // --- ENCENDIDO DEL SERVIDOR ---
 app.listen(PORT, () => {

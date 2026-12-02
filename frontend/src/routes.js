@@ -26,6 +26,27 @@ const Comodidades = React.lazy(() => import('./views/comodidades/Comodidades'))
 const FormComodidad = React.lazy(() => import('./views/comodidades/FormComodidad'))
 const CorrelativosSar = React.lazy(() => import('./views/correlativosSar/CorrelativosSar'))
 const FormCorrelativoSar = React.lazy(() => import('./views/correlativosSar/FormCorrelativoSar'))
+const Reservaciones = React.lazy(() => import('./views/reservaciones/Reservaciones'))
+const FormReservacion = React.lazy(() => import('./views/reservaciones/FormReservacion'))
+const CheckIn = React.lazy(() => import('./views/checkin/CheckIn'))
+const CheckOut = React.lazy(() => import('./views/checkout/CheckOut'))
+const Consumos = React.lazy(() => import('./views/consumos/Consumos'))
+const CategoriasServicios = React.lazy(
+  () => import('./views/categoriasServicios/CategoriasServicios'),
+)
+const FormCategoriaServicio = React.lazy(
+  () => import('./views/categoriasServicios/FormCategoriaServicio'),
+)
+const ServiciosAdicionales = React.lazy(
+  () => import('./views/serviciosAdicionales/ServiciosAdicionales'),
+)
+const FormServicioAdicional = React.lazy(
+  () => import('./views/serviciosAdicionales/FormServicioAdicional'),
+)
+const Facturas = React.lazy(() => import('./views/facturas/Facturas'))
+const DetalleFactura = React.lazy(() => import('./views/facturas/DetalleFactura'))
+const Pagos = React.lazy(() => import('./views/pagos/Pagos'))
+const RegistrarPago = React.lazy(() => import('./views/pagos/RegistrarPago'))
 
 // Catalogo de componentes
 const HotelCatalog = React.lazy(() => import('./components/hotel/HotelCatalog'))
@@ -41,6 +62,14 @@ const routes = [
     name: 'Rack de Habitaciones',
     element: RackHabitaciones,
   },
+  // Motor de reservas
+  { path: '/panel/reservaciones', exact: true, name: 'Reservaciones', element: Reservaciones },
+  { path: '/panel/reservaciones/form', exact: true, name: 'Nueva', element: FormReservacion },
+
+  // Recepcion y check-in
+  { path: '/panel/checkin', exact: true, name: 'Check-in', element: CheckIn },
+  { path: '/panel/checkout', exact: true, name: 'Check-out', element: CheckOut },
+
   // Gobernanta y limpieza
   { path: '/panel/limpieza', exact: true, name: 'Tablero de Limpieza', element: TableroLimpieza },
 
@@ -117,6 +146,55 @@ const routes = [
     element: FormCorrelativoSar,
   },
   { path: '/panel/correlativossar/:id/editar', name: 'Editar', element: FormCorrelativoSar },
+
+  // Consumos a la habitacion
+  { path: '/panel/consumos', exact: true, name: 'Consumos', element: Consumos },
+
+  // Categorias de servicios
+  {
+    path: '/panel/categoriasservicios',
+    exact: true,
+    name: 'Categorias de Servicios',
+    element: CategoriasServicios,
+  },
+  {
+    path: '/panel/categoriasservicios/form',
+    exact: true,
+    name: 'Formulario',
+    element: FormCategoriaServicio,
+  },
+  {
+    path: '/panel/categoriasservicios/:id/editar',
+    name: 'Editar',
+    element: FormCategoriaServicio,
+  },
+
+  // Servicios adicionales
+  {
+    path: '/panel/serviciosadicionales',
+    exact: true,
+    name: 'Servicios Adicionales',
+    element: ServiciosAdicionales,
+  },
+  {
+    path: '/panel/serviciosadicionales/form',
+    exact: true,
+    name: 'Formulario',
+    element: FormServicioAdicional,
+  },
+  {
+    path: '/panel/serviciosadicionales/:id/editar',
+    name: 'Editar',
+    element: FormServicioAdicional,
+  },
+
+  // Facturas
+  { path: '/panel/facturas', exact: true, name: 'Facturas', element: Facturas },
+  { path: '/panel/facturas/:id', name: 'Detalle', element: DetalleFactura },
+
+  // Pagos
+  { path: '/panel/pagos', exact: true, name: 'Pagos', element: Pagos },
+  { path: '/panel/pagos/registrar/:idFactura', name: 'Registrar pago', element: RegistrarPago },
 
   // Ruta temporal para probar los componentes
   { path: '/panel/componentes', name: 'Componentes', element: HotelCatalog },

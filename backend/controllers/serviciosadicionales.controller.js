@@ -96,7 +96,7 @@ const crearServiciosAdicionales = async (req, res) => {
     return res.status(201).json({
       ok: true,
       mensaje: "Servicio creado",
-      data: { ID_Servicio_Adicional: idServicio, Codigo_Servicio: codigo },
+      datos: { ID_Servicio_Adicional: idServicio, Codigo_Servicio: codigo },
     });
   } catch (error) {
     manejoErroresDB(res, error);

@@ -23,9 +23,7 @@ const FormCorrelativoSar = () => {
 
   const esEdicion = id !== undefined
 
-  // RESULTADO DE LA PETICION: null = sin mostrar, { ok, mensaje } = mostrar modal
   const [resultado, setResultado] = useState(null)
-  // Solo hay que esperar (loader) cuando se edita, porque hay que traer el rango
   const [cargando, setCargando] = useState(esEdicion)
   const [guardando, setGuardando] = useState(false)
   const [errorCarga, setErrorCarga] = useState('')
@@ -53,15 +51,14 @@ const FormCorrelativoSar = () => {
           return
         }
 
-        // Solo se copian los campos que usa el formulario
         setCorrelativo({
           Codigo_CAI: res.datos.Codigo_CAI,
           Prefijo: res.datos.Prefijo,
           Rango_Inicial: res.datos.Rango_Inicial,
           Rango_Final: res.datos.Rango_Final,
           Correlativo_Actual: res.datos.Correlativo_Actual,
-          Fecha_Autorizacion: String(res.datos.Fecha_Autorizacion).slice(0, 10),
-          Fecha_Limite_Emision: String(res.datos.Fecha_Limite_Emision).slice(0, 10),
+          Fecha_Autorizacion: String(res.datos.Fecha_Autorizacion).split('T')[0],
+          Fecha_Limite_Emision: String(res.datos.Fecha_Limite_Emision).split('T')[0],
           Estado: Number(res.datos.Estado),
         })
       })
@@ -95,12 +92,9 @@ const FormCorrelativoSar = () => {
       Estado: Number(correlativo.Estado),
     }
 
-    // Al crear, el backend pone el correlativo actual en (rango inicial - 1) porque aun no hay facturas
     if (esEdicion) {
       peticionCorrelativo.Correlativo_Actual = Number(correlativo.Correlativo_Actual)
     }
-
-    // Solo UNA peticion: PUT si se esta editando, POST si se esta creando
 
     const peticion = esEdicion
       ? putCorrelativoSar(id, peticionCorrelativo)
@@ -109,21 +103,17 @@ const FormCorrelativoSar = () => {
     setGuardando(true)
 
     peticion
-      // fetch no falla con errores 400/409/500: el backend responde { ok: false, mensaje }
       .then((res) => {
         setResultado({
           ok: Boolean(res.ok),
           mensaje: res.mensaje || (res.ok ? 'Operación realizada.' : 'No fue posible guardar.'),
         })
       })
-      // Aqui solo se llega si el servidor no responde
       .catch(() => {
         setResultado({ ok: false, mensaje: 'No fue posible conectar con el servidor.' })
       })
       .finally(() => setGuardando(false))
   }
-
-  // CERRAR EL MODAL: si salio bien se regresa, si fallo se queda para corregir
 
   const cerrarModal = () => {
     const exito = resultado?.ok
@@ -238,8 +228,6 @@ const FormCorrelativoSar = () => {
               />
             </CCol>
 
-            {/* CORRELATIVO ACTUAL: solo al editar, al crear lo calcula el backend */}
-
             {esEdicion && (
               <CCol md={4}>
                 <HotelInput
@@ -283,8 +271,6 @@ const FormCorrelativoSar = () => {
                 onChange={handleChange}
               />
             </CCol>
-
-            {/* ESTADO: solo al editar, al crear queda activo */}
 
             {esEdicion && (
               <CCol md={4}>
