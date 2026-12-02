@@ -3,28 +3,7 @@ const pool = require('../config/db');
 // Listar empleados junto con el nombre de su cargo y si ya tienen usuario creado
 const obtenerEmpleados = async (req, res) => {
   try {
-    const query = `
-      SELECT 
-        e.ID_Empleado,
-        e.DNI,
-        e.Primer_Nombre,
-        e.Segundo_Nombre,
-        e.Primer_Apellido,
-        e.Segundo_Apellido,
-        e.Telefono,
-        e.Correo,
-        e.FechaNacimiento,
-        e.Sexo,
-        e.Estado,
-        e.Salario,
-        c.ID_Cargo,
-        c.Nombre_Cargo,
-        u.Usuario
-      FROM Empleados e
-      INNER JOIN Cargos_Empleado c ON e.ID_Cargo = c.ID_Cargo
-      LEFT JOIN Usuarios_Empleado u ON e.ID_Empleado = u.ID_Empleado
-      ORDER BY e.ID_Empleado DESC
-    `;
+    const query = `SELECT * FROM v_empleados ORDER BY ID_Empleado DESC`;
 
     const [empleados] = await pool.query(query);
     res.json({ ok: true, datos: empleados });
@@ -38,28 +17,7 @@ const obtenerEmpleadoById = async (req, res) => {
   try {
     const { id } = req.params;
 
-    const query = `
-      SELECT 
-        e.ID_Empleado,
-        e.DNI,
-        e.Primer_Nombre,
-        e.Segundo_Nombre,
-        e.Primer_Apellido,
-        e.Segundo_Apellido,
-        e.Telefono,
-        e.Correo,
-        e.FechaNacimiento,
-        e.Sexo,
-        e.Estado,
-        e.Salario,
-        c.ID_Cargo,
-        c.Nombre_Cargo,
-        u.Usuario
-      FROM Empleados e
-      INNER JOIN Cargos_Empleado c ON e.ID_Cargo = c.ID_Cargo
-      LEFT JOIN Usuarios_Empleado u ON e.ID_Empleado = u.ID_Empleado
-      WHERE e.ID_Empleado = ?
-    `;
+    const query = `SELECT * FROM v_empleados WHERE ID_Empleado = ?`;
 
     const [empleados] = await pool.query(query, [id]);
     if (empleados.length === 0) {

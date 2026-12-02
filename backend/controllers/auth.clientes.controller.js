@@ -178,19 +178,7 @@ const loginCliente = async (req, res) => {
 // 3. LISTAR TODOS LOS USUARIOS DE CLIENTES (GET /api/auth/clientes)
 const obtenerUsuariosClientes = async (req, res) => {
   try {
-    const query = `
-      SELECT 
-        u.ID_Usuario_Huesped,
-        u.ID_Huesped,
-        u.Usuario,
-        u.Estado,
-        h.Primer_Nombre,
-        h.Primer_Apellido,
-        h.Correo
-      FROM Usuarios_Huesped u
-      INNER JOIN Huespedes h ON u.ID_Huesped = h.ID_Huesped
-      ORDER BY u.ID_Usuario_Huesped DESC
-    `;
+    const query = `SELECT * FROM v_usuarios_clientes ORDER BY ID_Usuario_Huesped DESC`;
 
     const [usuarios] = await pool.query(query);
     res.json({ ok: true, datos: usuarios });
@@ -203,19 +191,7 @@ const obtenerUsuariosClientes = async (req, res) => {
 const obtenerUsuarioClienteById = async (req, res) => {
   try {
     const { id } = req.params;
-    const query = `
-      SELECT 
-        u.ID_Usuario_Huesped,
-        u.ID_Huesped,
-        u.Usuario,
-        u.Estado,
-        h.Primer_Nombre,
-        h.Primer_Apellido,
-        h.Correo
-      FROM Usuarios_Huesped u
-      INNER JOIN Huespedes h ON u.ID_Huesped = h.ID_Huesped
-      WHERE u.ID_Usuario_Huesped = ?
-    `;
+    const query = `SELECT * FROM v_usuarios_clientes WHERE ID_Usuario_Huesped = ?`;
 
     const [rows] = await pool.query(query, [id]);
     if (rows.length === 0) {

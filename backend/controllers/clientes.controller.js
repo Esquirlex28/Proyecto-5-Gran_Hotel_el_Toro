@@ -3,26 +3,7 @@ const pool = require('../config/db');
 // Listar todos los huéspedes
 const obtenerClientes = async (req, res) => {
   try {
-    const query = `
-      SELECT 
-        h.ID_Huesped,
-        h.DNI,
-        h.Pasaporte,
-        h.Primer_Nombre,
-        h.Segundo_Nombre,
-        h.Primer_Apellido,
-        h.Segundo_Apellido,
-        h.Telefono,
-        h.Correo,
-        h.FechaNacimiento,
-        h.Sexo,
-        p.ID_Pais,
-        p.Nombre_Pais,
-        p.Nacionalidad
-      FROM Huespedes h
-      INNER JOIN Paises p ON h.ID_Pais = p.ID_Pais
-      ORDER BY h.ID_Huesped DESC
-    `;
+    const query = `SELECT * FROM v_clientes ORDER BY ID_Huesped DESC`;
 
     const [huespedes] = await pool.query(query);
     res.json({ ok: true, datos: huespedes });
@@ -35,7 +16,7 @@ const obtenerClientes = async (req, res) => {
 const obtenerClienteById = async (req, res) => {
   try {
     const { id } = req.params;
-    const [huesped] = await pool.query('SELECT * FROM Huespedes WHERE ID_Huesped = ?', [id]);
+    const [huesped] = await pool.query('SELECT * FROM v_clientes WHERE ID_Huesped = ?', [id]);
     if (huesped.length === 0) {
       return res.status(404).json({ ok: false, mensaje: 'Huésped no encontrado' });
     }

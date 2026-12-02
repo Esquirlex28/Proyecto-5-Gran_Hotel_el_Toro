@@ -3,20 +3,7 @@ const pool = require('../config/db');
 // Listar todos los pagos registrados
 const obtenerPagos = async (req, res) => {
   try {
-    const query = `
-      SELECT 
-        p.ID_Pago_Factura,
-        p.ID_Factura,
-        f.Numero_Factura,
-        p.ID_Huesped,
-        CONCAT_WS(' ', h.Primer_Nombre, h.Primer_Apellido) AS Huesped,
-        p.Monto_Total,
-        p.Fecha_Pago
-      FROM Pagos_Factura p
-      INNER JOIN Facturas_Fiscales f ON p.ID_Factura = f.ID_Factura
-      INNER JOIN Huespedes h ON p.ID_Huesped = h.ID_Huesped
-      ORDER BY p.ID_Pago_Factura DESC
-    `;
+    const query = 'SELECT * FROM v_pagos ORDER BY ID_Pago_Factura DESC';
 
     const [pagos] = await pool.query(query);
     res.json({ ok: true, datos: pagos });
@@ -31,7 +18,9 @@ const obtenerPagosPorFactura = async (req, res) => {
     const { idFactura } = req.params;
 
     const [facturas] = await pool.query(
-      'SELECT ID_Factura, Numero_Factura, Total, Monto_Anticipo, Saldo_Pagar FROM Facturas_Fiscales WHERE ID_Factura = ?',
+      `SELECT ID_Factura, Numero_Factura, Total, Monto_Anticipo, Saldo_Pagar, Total_Pagado, Saldo_Pendiente
+       FROM v_facturas_emitidas
+       WHERE ID_Factura = ?`,
       [idFactura]
     );
 
@@ -40,32 +29,25 @@ const obtenerPagosPorFactura = async (req, res) => {
     }
 
     const [pagos] = await pool.query(
-      'SELECT * FROM Pagos_Factura WHERE ID_Factura = ? ORDER BY Fecha_Pago ASC',
+      'SELECT * FROM v_pagos WHERE ID_Factura = ? ORDER BY Fecha_Pago ASC',
+      [idFactura]
+    );
+
+    const [todosLosDetalles] = await pool.query(
+      'SELECT * FROM v_detalle_pagos WHERE ID_Factura = ? ORDER BY ID_Detalle_Pago ASC',
       [idFactura]
     );
 
     for (const pago of pagos) {
-      const [detalles] = await pool.query(
-        `SELECT dp.*, mp.Nombre_Metodo, mp.Codigo AS Codigo_Metodo, tp.Marca, tp.Ultimos_Cuatro_Digitos
-         FROM Detalles_Pago_Factura dp
-         INNER JOIN Metodos_Pago mp ON dp.ID_Metodo_Pago = mp.ID_Metodo_Pago
-         LEFT JOIN Tarjetas_Pago tp ON dp.ID_Tarjeta = tp.ID_Tarjeta
-         WHERE dp.ID_Pago_Factura = ?`,
-        [pago.ID_Pago_Factura]
+      pago.detalles = todosLosDetalles.filter(
+        (d) => d.ID_Pago_Factura === pago.ID_Pago_Factura
       );
-      pago.detalles = detalles;
     }
-
-    const factura = facturas[0];
-    const totalPagado = +pagos.reduce((acc, p) => acc + Number(p.Monto_Total), 0).toFixed(2);
-    const saldoPendiente = Math.max(0, +(Number(factura.Saldo_Pagar) - totalPagado).toFixed(2));
 
     res.json({
       ok: true,
       datos: {
-        ...factura,
-        Total_Pagado: totalPagado,
-        Saldo_Pendiente: saldoPendiente,
+        ...facturas[0],
         pagos
       }
     });

@@ -123,21 +123,7 @@ const loginEmpleado = async (req, res) => {
 // 3. LISTAR TODOS LOS USUARIOS DE EMPLEADOS (GET /api/auth/empleados)
 const obtenerUsuariosEmpleados = async (req, res) => {
   try {
-    const query = `
-      SELECT 
-        u.ID_Usuario_Empleado,
-        u.ID_Empleado,
-        u.Usuario,
-        u.Estado,
-        e.Primer_Nombre,
-        e.Primer_Apellido,
-        e.Correo,
-        c.Nombre_Cargo
-      FROM Usuarios_Empleado u
-      INNER JOIN Empleados e ON u.ID_Empleado = e.ID_Empleado
-      INNER JOIN Cargos_Empleado c ON e.ID_Cargo = c.ID_Cargo
-      ORDER BY u.ID_Usuario_Empleado DESC
-    `;
+    const query = `SELECT * FROM v_usuarios_empleados ORDER BY ID_Usuario_Empleado DESC`;
 
     const [usuarios] = await pool.query(query);
     res.json({ ok: true, datos: usuarios });
@@ -150,21 +136,7 @@ const obtenerUsuariosEmpleados = async (req, res) => {
 const obtenerUsuarioEmpleadoById = async (req, res) => {
   try {
     const { id } = req.params;
-    const query = `
-      SELECT 
-        u.ID_Usuario_Empleado,
-        u.ID_Empleado,
-        u.Usuario,
-        u.Estado,
-        e.Primer_Nombre,
-        e.Primer_Apellido,
-        e.Correo,
-        c.Nombre_Cargo
-      FROM Usuarios_Empleado u
-      INNER JOIN Empleados e ON u.ID_Empleado = e.ID_Empleado
-      INNER JOIN Cargos_Empleado c ON e.ID_Cargo = c.ID_Cargo
-      WHERE u.ID_Usuario_Empleado = ?
-    `;
+    const query = `SELECT * FROM v_usuarios_empleados WHERE ID_Usuario_Empleado = ?`;
 
     const [rows] = await pool.query(query, [id]);
     if (rows.length === 0) {
