@@ -274,3 +274,143 @@ INNER JOIN Detalles_Factura AS d ON d.ID_Factura = f.ID_Factura
 WHERE d.Tipo_Concepto = 'ALOJAMIENTO'
   AND YEAR(f.Fecha_Emision) = @anio
   AND MONTH(f.Fecha_Emision) = @mes;
+
+
+-- HUESPEDES
+-- Lista de paises
+SELECT ID_Pais, Nombre_Pais FROM Paises WHERE Estado = 1 ORDER BY Nombre_Pais;
+
+-- Registrar un huesped nuevo
+INSERT INTO Huespedes (ID_Pais, DNI, Pasaporte, Primer_Nombre, Segundo_Nombre, Primer_Apellido, Segundo_Apellido,
+                       Telefono, Correo, FechaNacimiento, Sexo)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+-- Editar telefono y correo de un huesped
+UPDATE Huespedes SET Telefono = ?, Correo = ? WHERE ID_Huesped = ?;
+
+-- Ver si un usuario ya existe (registro de cliente)
+SELECT COUNT(*) AS Existe FROM Usuarios_Huesped WHERE Usuario = ?;
+
+-- Crear la cuenta web de un cliente
+INSERT INTO Usuarios_Huesped (ID_Huesped, Usuario, Contraseña_Hash, Estado)
+VALUES (?, ?, ?, 1);
+
+-- RESERVACIONES Y ESTANCIAS
+-- Salidas de hoy
+SELECT * FROM v_reservaciones_detalle WHERE Fecha_Salida_Esperada = CURDATE() AND Estado = 2;
+
+-- Estancias en curso
+SELECT es.ID_Estancia, h.Numero_Habitacion,
+       CONCAT(hu.Primer_Nombre, ' ', hu.Primer_Apellido) AS Huesped,
+       es.Fecha_Entrada, r.Fecha_Salida_Esperada
+FROM Estancias AS es
+INNER JOIN Habitaciones AS h ON h.ID_Habitacion = es.ID_Habitacion
+INNER JOIN Huespedes AS hu ON hu.ID_Huesped = es.ID_Huesped
+LEFT JOIN Reservaciones AS r ON r.ID_Reservacion = es.ID_Reservacion
+WHERE es.Fecha_Salida IS NULL
+ORDER BY h.Numero_Habitacion;
+
+-- Servicios reservados de una reservacion
+SELECT rs.ID_Reservacion_Servicio, s.Nombre_servicio, rs.Cantidad, rs.Precio_Unitario, rs.Total_Servicio
+FROM Reservacion_Servicios AS rs
+INNER JOIN Servicios_Adicionales AS s ON s.ID_Servicio_Adicional = rs.ID_Servicio_Adicional
+WHERE rs.ID_Reservacion = ? AND rs.Estado <> 3;
+
+-- Agregar un servicio a una reservacion
+INSERT INTO Reservacion_Servicios (ID_Reservacion, ID_Servicio_Adicional, Cantidad, Precio_Unitario, Total_Servicio)
+VALUES (?, ?, ?, ?, ?);
+
+-- Quitar un servicio de una reservacion
+UPDATE Reservacion_Servicios SET Estado = 3 WHERE ID_Reservacion_Servicio = ? AND Estado = 1;
+
+-- EMPLEADOS
+-- Cargos
+SELECT ID_Cargo, Nombre_Cargo, Salario_Base FROM Cargos_Empleado ORDER BY Nombre_Cargo;
+
+-- Todos los empleados
+SELECT e.ID_Empleado, e.DNI, CONCAT(e.Primer_Nombre, ' ', e.Primer_Apellido) AS Nombre,
+       e.Telefono, e.Correo, c.Nombre_Cargo, e.Salario, e.Estado, u.Usuario
+FROM Empleados AS e
+INNER JOIN Cargos_Empleado AS c ON c.ID_Cargo = e.ID_Cargo
+LEFT JOIN Usuarios_Empleado AS u ON u.ID_Empleado = e.ID_Empleado
+ORDER BY e.Primer_Apellido;
+
+-- Crear un empleado y su usuario
+INSERT INTO Empleados (DNI, Primer_Nombre, Segundo_Nombre, Primer_Apellido, Segundo_Apellido,
+                       Telefono, Correo, FechaNacimiento, Sexo, ID_Cargo, Salario)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+INSERT INTO Usuarios_Empleado (ID_Empleado, Usuario, Contraseña_Hash)
+VALUES (LAST_INSERT_ID(), ?, ?);
+
+-- Dar de baja a un empleado y desactivar su usuario
+UPDATE Empleados SET Estado = 0 WHERE ID_Empleado = ?;
+
+UPDATE Usuarios_Empleado SET Estado = 0 WHERE ID_Empleado = ?;
+
+-- TARIFAS Y SERVICIOS
+-- Cambiar las tarifas de un tipo de habitacion
+UPDATE Tipos_Habitacion SET Tarifa_Base = ?, Tarifa_Temporada_Alta = ? WHERE ID_Tipo_Habitacion = ?;
+
+-- Todos los servicios (activos o no)
+SELECT s.ID_Servicio_Adicional, s.Codigo_Servicio, s.Nombre_servicio, s.Precio_Unitario,
+       c.Nombre_Categoria, c.Estado
+FROM Servicios_Adicionales AS s
+INNER JOIN Categorias_Servicios AS c ON c.ID_Categoria_Servicio = s.ID_Categoria
+ORDER BY c.Nombre_Categoria, s.Nombre_servicio;
+
+-- Agregar un servicio
+INSERT INTO Servicios_Adicionales (Codigo_Servicio, Nombre_servicio, ID_Categoria, Precio_Unitario)
+VALUES (?, ?, ?, ?);
+
+-- Cambiar nombre y precio de un servicio
+UPDATE Servicios_Adicionales SET Nombre_servicio = ?, Precio_Unitario = ? WHERE ID_Servicio_Adicional = ?;
+
+-- Agregar una categoria de servicios
+INSERT INTO Categorias_Servicios (Nombre_Categoria, Descripcion) VALUES (?, ?);
+
+-- Activar o desactivar una categoria
+UPDATE Categorias_Servicios SET Estado = ? WHERE ID_Categoria_Servicio = ?;
+
+-- REPORTES
+-- Servicios mas consumidos
+SELECT s.Nombre_servicio, SUM(c.Cantidad_Consumo) AS Cantidad, SUM(c.Total_Consumo) AS Total
+FROM Consumos_Huesped AS c
+INNER JOIN Servicios_Adicionales AS s ON s.ID_Servicio_Adicional = c.ID_Servicio_Adicional
+GROUP BY s.ID_Servicio_Adicional, s.Nombre_servicio
+ORDER BY Total DESC
+LIMIT 10;
+
+-- Ventas por categoria de servicio
+SELECT cat.Nombre_Categoria, SUM(c.Total_Consumo) AS Total
+FROM Consumos_Huesped AS c
+INNER JOIN Servicios_Adicionales AS s ON s.ID_Servicio_Adicional = c.ID_Servicio_Adicional
+INNER JOIN Categorias_Servicios AS cat ON cat.ID_Categoria_Servicio = s.ID_Categoria
+GROUP BY cat.ID_Categoria_Servicio, cat.Nombre_Categoria
+ORDER BY Total DESC;
+
+-- Facturas entre dos fechas
+SELECT f.Numero_Factura, f.Fecha_Emision, CONCAT(hu.Primer_Nombre, ' ', hu.Primer_Apellido) AS Huesped, f.Total
+FROM Facturas_Fiscales AS f
+INNER JOIN Estancias AS es ON es.ID_Estancia = f.ID_Estancia
+INNER JOIN Huespedes AS hu ON hu.ID_Huesped = es.ID_Huesped
+WHERE DATE(f.Fecha_Emision) BETWEEN ? AND ?
+ORDER BY f.Fecha_Emision;
+
+-- Consumos registrados por empleado
+SELECT CONCAT(e.Primer_Nombre, ' ', e.Primer_Apellido) AS Empleado,
+       COUNT(*) AS Consumos, SUM(c.Total_Consumo) AS Total
+FROM Consumos_Huesped AS c
+INNER JOIN Empleados AS e ON e.ID_Empleado = c.ID_Empleado
+GROUP BY e.ID_Empleado, e.Primer_Nombre, e.Primer_Apellido
+ORDER BY Total DESC;
+
+-- Huespedes que mas han gastado
+SELECT CONCAT(hu.Primer_Nombre, ' ', hu.Primer_Apellido) AS Huesped,
+       COUNT(f.ID_Factura) AS Facturas, SUM(f.Total) AS Total_Gastado
+FROM Facturas_Fiscales AS f
+INNER JOIN Estancias AS es ON es.ID_Estancia = f.ID_Estancia
+INNER JOIN Huespedes AS hu ON hu.ID_Huesped = es.ID_Huesped
+GROUP BY hu.ID_Huesped, hu.Primer_Nombre, hu.Primer_Apellido
+ORDER BY Total_Gastado DESC
+LIMIT 10;
