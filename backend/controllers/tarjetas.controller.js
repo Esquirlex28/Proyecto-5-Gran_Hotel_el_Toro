@@ -5,23 +5,44 @@ const obtenerTarjetas = async (req, res) => {
   try {
     const query = `
       SELECT 
-        ID_Tarjeta,
-        Tipo_Tarjeta,
-        Marca,
-        Ultimos_Cuatro_Digitos,
-        Nombre_Titular,
-        Mes_Expiracion,
-        Año_Expiracion,
-        Banco_Emisor,
-        Token_Pasarela
-      FROM Tarjetas_Pago
-      ORDER BY ID_Tarjeta DESC
+        t.ID_Tarjeta,
+        t.ID_Huesped,
+        CONCAT_WS(' ', h.Primer_Nombre, h.Primer_Apellido) AS Huesped,
+        t.Tipo_Tarjeta,
+        t.Marca,
+        t.Ultimos_Cuatro_Digitos,
+        t.Nombre_Titular,
+        t.Mes_Expiracion,
+        t.Año_Expiracion,
+        t.Banco_Emisor,
+        t.Token_Pasarela
+      FROM Tarjetas_Pago t
+      LEFT JOIN Huespedes h ON t.ID_Huesped = h.ID_Huesped
+      ORDER BY t.ID_Tarjeta DESC
     `;
 
     const [tarjetas] = await pool.query(query);
     res.json({ ok: true, datos: tarjetas });
   } catch (error) {
     res.status(500).json({ ok: false, mensaje: 'Error al obtener las tarjetas', error: error.message });
+  }
+};
+
+// Listar tarjetas guardadas de un huésped específico (para el portal del cliente)
+const obtenerTarjetasPorHuesped = async (req, res) => {
+  try {
+    const { idHuesped } = req.params;
+    const [tarjetas] = await pool.query(
+      `SELECT ID_Tarjeta, ID_Huesped, Tipo_Tarjeta, Marca, Ultimos_Cuatro_Digitos,
+              Nombre_Titular, Mes_Expiracion, Año_Expiracion, Banco_Emisor, Token_Pasarela
+       FROM Tarjetas_Pago
+       WHERE ID_Huesped = ?
+       ORDER BY ID_Tarjeta DESC`,
+      [idHuesped]
+    );
+    res.json({ ok: true, datos: tarjetas });
+  } catch (error) {
+    res.status(500).json({ ok: false, mensaje: 'Error al obtener las tarjetas del huésped', error: error.message });
   }
 };
 
@@ -41,9 +62,10 @@ const obtenerTarjetaById = async (req, res) => {
   }
 };
 
-// Registrar una tarjeta tokenizada
+// Registrar una tarjeta tokenizada (puede vincularse a ID_Huesped o quedar NULL)
 const registrarTarjeta = async (req, res) => {
   const {
+    ID_Huesped,
     Tipo_Tarjeta,
     Marca,
     Ultimos_Cuatro_Digitos,
@@ -84,13 +106,14 @@ const registrarTarjeta = async (req, res) => {
   try {
     const query = `
       INSERT INTO Tarjetas_Pago (
-        Tipo_Tarjeta, Marca, Ultimos_Cuatro_Digitos, Nombre_Titular,
+        ID_Huesped, Tipo_Tarjeta, Marca, Ultimos_Cuatro_Digitos, Nombre_Titular,
         Mes_Expiracion, Año_Expiracion, Banco_Emisor, Token_Pasarela
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     `;
 
     const [resultado] = await pool.query(query, [
+      ID_Huesped || null,
       tipoNormalizado,
       Marca && Marca.trim() !== '' ? Marca.trim() : null,
       digitos,
@@ -107,6 +130,9 @@ const registrarTarjeta = async (req, res) => {
       id_tarjeta: resultado.insertId
     });
   } catch (error) {
+    if (error.code === 'ER_NO_REFERENCED_ROW_2') {
+      return res.status(400).json({ ok: false, mensaje: 'El ID_Huesped indicado no existe' });
+    }
     res.status(500).json({ ok: false, mensaje: 'Error al registrar la tarjeta', error: error.message });
   }
 };
@@ -115,6 +141,7 @@ const registrarTarjeta = async (req, res) => {
 const actualizarTarjeta = async (req, res) => {
   const { id } = req.params;
   const {
+    ID_Huesped,
     Tipo_Tarjeta,
     Marca,
     Ultimos_Cuatro_Digitos,
@@ -160,10 +187,11 @@ const actualizarTarjeta = async (req, res) => {
 
     await pool.query(
       `UPDATE Tarjetas_Pago 
-       SET Tipo_Tarjeta = ?, Marca = ?, Ultimos_Cuatro_Digitos = ?, Nombre_Titular = ?, 
+       SET ID_Huesped = ?, Tipo_Tarjeta = ?, Marca = ?, Ultimos_Cuatro_Digitos = ?, Nombre_Titular = ?, 
            Mes_Expiracion = ?, Año_Expiracion = ?, Banco_Emisor = ?, Token_Pasarela = ?
        WHERE ID_Tarjeta = ?`,
       [
+        ID_Huesped || null,
         tipoNormalizado,
         Marca && Marca.trim() !== '' ? Marca.trim() : null,
         digitos,
@@ -178,6 +206,9 @@ const actualizarTarjeta = async (req, res) => {
 
     res.json({ ok: true, mensaje: 'Tarjeta actualizada correctamente' });
   } catch (error) {
+    if (error.code === 'ER_NO_REFERENCED_ROW_2') {
+      return res.status(400).json({ ok: false, mensaje: 'El ID_Huesped indicado no existe' });
+    }
     res.status(500).json({ ok: false, mensaje: 'Error al actualizar la tarjeta', error: error.message });
   }
 };
@@ -207,6 +238,7 @@ const eliminarTarjeta = async (req, res) => {
 
 module.exports = {
   obtenerTarjetas,
+  obtenerTarjetasPorHuesped,
   obtenerTarjetaById,
   registrarTarjeta,
   actualizarTarjeta,

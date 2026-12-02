@@ -5,7 +5,8 @@ const {
   obtenerMetodoPagoById,
   registrarMetodoPago,
   actualizarMetodoPago,
-  eliminarMetodoPago
+  eliminarMetodoPago,
+  cambiarEstadoMetodoPago
 } = require('../controllers/metodospago.controller');
 
 router.get('/', obtenerMetodosPago);
@@ -13,5 +14,6 @@ router.get('/:id', obtenerMetodoPagoById);
 router.post('/', registrarMetodoPago);
 router.put('/:id', actualizarMetodoPago);
 router.delete('/:id', eliminarMetodoPago);
+router.patch('/:id/estado', cambiarEstadoMetodoPago);
 
 module.exports = router;
