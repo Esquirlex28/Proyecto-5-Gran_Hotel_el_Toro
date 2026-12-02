@@ -60,26 +60,7 @@ const obtenerPorcentajeImpuestoConsumo = (nombreCategoria = '', nombreServicio =
 // Construye el cálculo completo de la estancia (sirve tanto para previsualizar como para emitir)
 const calcularLiquidacionEstancia = async (db, idEstancia, porcentajeDescuentoAloj = 0) => {
   const [estancias] = await db.query(
-    `SELECT 
-      e.ID_Estancia,
-      e.ID_Huesped,
-      e.ID_Reservacion,
-      e.Fecha_Entrada,
-      e.Fecha_Salida,
-      e.ID_Habitacion,
-      h.Numero_Habitacion,
-      t.Nombre_Tipo,
-      t.Tarifa_Base,
-      t.Tarifa_Temporada_Alta,
-      r.Monto_Anticipo,
-      CONCAT_WS(' ', hu.Primer_Nombre, hu.Segundo_Nombre, hu.Primer_Apellido, hu.Segundo_Apellido) AS Cliente,
-      COALESCE(hu.DNI, hu.Pasaporte) AS Documento
-     FROM Estancias e
-     INNER JOIN Habitaciones h ON e.ID_Habitacion = h.ID_Habitacion
-     INNER JOIN Tipos_Habitacion t ON h.ID_Tipo_Habitacion = t.ID_Tipo_Habitacion
-     INNER JOIN Reservaciones r ON e.ID_Reservacion = r.ID_Reservacion
-     INNER JOIN Huespedes hu ON e.ID_Huesped = hu.ID_Huesped
-     WHERE e.ID_Estancia = ?`,
+    'SELECT * FROM v_estancias_detalle WHERE ID_Estancia = ?',
     [idEstancia]
   );
 
@@ -115,17 +96,7 @@ const calcularLiquidacionEstancia = async (db, idEstancia, porcentajeDescuentoAl
 
   // Obtener consumos pendientes de facturar (Estado = 1)
   const [consumos] = await db.query(
-    `SELECT 
-      c.ID_Consumo,
-      c.Cantidad_Consumo,
-      c.Precio_Unitario,
-      c.Total_Consumo,
-      s.Nombre_servicio,
-      cat.Nombre_Categoria
-     FROM Consumos_Huesped c
-     INNER JOIN Servicios_Adicionales s ON c.ID_Servicio_Adicional = s.ID_Servicio_Adicional
-     INNER JOIN Categorias_Servicios cat ON s.ID_Categoria = cat.ID_Categoria_Servicio
-     WHERE c.ID_Estancia = ? AND c.Estado = 1`,
+    'SELECT * FROM v_consumos_detalle WHERE ID_Estancia = ? AND Estado = 1 ORDER BY Fecha_Consumo ASC',
     [idEstancia]
   );
 
@@ -210,7 +181,7 @@ const calcularLiquidacionEstancia = async (db, idEstancia, porcentajeDescuentoAl
   };
 };
 
-// GET /api/facturas/estado-cuenta/:idEstancia -> Previsualización antes de emitir factura
+// Previsualización antes de emitir factura
 const obtenerEstadoCuenta = async (req, res) => {
   try {
     const { idEstancia } = req.params;
@@ -227,21 +198,10 @@ const obtenerEstadoCuenta = async (req, res) => {
   }
 };
 
-// GET /api/facturas -> Historial de facturas emitidas
+// Historial de facturas emitidas
 const obtenerFacturas = async (req, res) => {
   try {
-    const query = `
-      SELECT 
-        f.*,
-        CONCAT_WS(' ', hu.Primer_Nombre, hu.Primer_Apellido) AS Cliente,
-        h.Numero_Habitacion,
-        COALESCE((SELECT SUM(p.Monto_Total) FROM Pagos_Factura p WHERE p.ID_Factura = f.ID_Factura), 0) AS Total_Pagado
-      FROM Facturas_Fiscales f
-      INNER JOIN Estancias e ON f.ID_Estancia = e.ID_Estancia
-      INNER JOIN Huespedes hu ON e.ID_Huesped = hu.ID_Huesped
-      INNER JOIN Habitaciones h ON e.ID_Habitacion = h.ID_Habitacion
-      ORDER BY f.ID_Factura DESC
-    `;
+    const query = 'SELECT * FROM v_facturas_emitidas ORDER BY ID_Factura DESC';
 
     const [facturas] = await pool.query(query);
     res.json({ ok: true, datos: facturas });
@@ -250,28 +210,12 @@ const obtenerFacturas = async (req, res) => {
   }
 };
 
-// GET /api/facturas/:id -> Encabezado + Detalles + Pagos para impresión SAR
+// Encabezado + Detalles + Pagos para impresión SAR
 const obtenerFacturaById = async (req, res) => {
   try {
     const { id } = req.params;
     const [facturas] = await pool.query(
-      `SELECT 
-        f.*,
-        c.Fecha_Limite_Emision,
-        c.Rango_Inicial,
-        c.Rango_Final,
-        c.Prefijo,
-        CONCAT_WS(' ', hu.Primer_Nombre, hu.Segundo_Nombre, hu.Primer_Apellido, hu.Segundo_Apellido) AS Cliente,
-        COALESCE(hu.DNI, hu.Pasaporte) AS Documento,
-        h.Numero_Habitacion,
-        e.Fecha_Entrada,
-        e.Fecha_Salida
-       FROM Facturas_Fiscales f
-       INNER JOIN Correlativos_SAR c ON f.ID_Correlativo_SAR = c.ID_Correlativo_SAR
-       INNER JOIN Estancias e ON f.ID_Estancia = e.ID_Estancia
-       INNER JOIN Huespedes hu ON e.ID_Huesped = hu.ID_Huesped
-       INNER JOIN Habitaciones h ON e.ID_Habitacion = h.ID_Habitacion
-       WHERE f.ID_Factura = ?`,
+      'SELECT * FROM v_facturas_emitidas WHERE ID_Factura = ?',
       [id]
     );
 
@@ -280,16 +224,12 @@ const obtenerFacturaById = async (req, res) => {
     }
 
     const [detalles] = await pool.query(
-      'SELECT * FROM Detalles_Factura WHERE ID_Factura = ? ORDER BY ID_Detalle_Factura ASC',
+      'SELECT * FROM v_factura_detalle WHERE ID_Factura = ? ORDER BY ID_Detalle_Factura ASC',
       [id]
     );
 
     const [pagos] = await pool.query(
-      `SELECT pf.*, dp.ID_Detalle_Pago, mp.Nombre_Metodo, dp.Monto_Pagado, dp.Monto_Recibido, dp.Cambio_Devuelto, dp.Numero_Referencia, dp.Codigo_Autorizacion
-       FROM Pagos_Factura pf
-       INNER JOIN Detalles_Pago_Factura dp ON pf.ID_Pago_Factura = dp.ID_Pago_Factura
-       INNER JOIN Metodos_Pago mp ON dp.ID_Metodo_Pago = mp.ID_Metodo_Pago
-       WHERE pf.ID_Factura = ?`,
+      'SELECT * FROM v_detalle_pagos WHERE ID_Factura = ? ORDER BY Fecha_Pago ASC, ID_Detalle_Pago ASC',
       [id]
     );
 
@@ -306,7 +246,7 @@ const obtenerFacturaById = async (req, res) => {
   }
 };
 
-// POST /api/facturas -> Emite factura SAR, cierra estancia, finaliza reserva y marca habitación Sucia
+// Emite factura SAR, cierra estancia, finaliza reserva y marca habitación Sucia
 const emitirFactura = async (req, res) => {
   const { ID_Estancia, RTN, Porcentaje_Descuento } = req.body;
 
@@ -475,7 +415,7 @@ const emitirFactura = async (req, res) => {
   }
 };
 
-// DELETE /api/facturas/:id -> Elimina factura y sus detalles si aún no tiene pagos asociados
+//  Elimina factura y sus detalles si aún no tiene pagos asociados
 const eliminarFactura = async (req, res) => {
   const { id } = req.params;
   const connection = await pool.getConnection();
