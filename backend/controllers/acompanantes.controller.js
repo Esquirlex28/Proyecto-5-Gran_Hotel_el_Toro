@@ -3,26 +3,7 @@ const pool = require('../config/db');
 // Listar todos los acompañantes con habitación y huésped titular
 const obtenerAcompanantes = async (req, res) => {
   try {
-    const query = `
-      SELECT 
-        a.ID_Acompañante,
-        a.ID_Estancia,
-        h.Numero_Habitacion,
-        CONCAT_WS(' ', hu.Primer_Nombre, hu.Primer_Apellido) AS Huesped_Titular,
-        a.DNI,
-        a.Pasaporte,
-        a.Primer_Nombre,
-        a.Segundo_Nombre,
-        a.Primer_Apellido,
-        a.Segundo_Apellido,
-        a.FechaNacimiento,
-        a.Sexo
-      FROM Acompañantes a
-      INNER JOIN Estancias e ON a.ID_Estancia = e.ID_Estancia
-      INNER JOIN Habitaciones h ON e.ID_Habitacion = h.ID_Habitacion
-      INNER JOIN Huespedes hu ON e.ID_Huesped = hu.ID_Huesped
-      ORDER BY a.ID_Acompañante DESC
-    `;
+    const query = `SELECT * FROM v_acompanantes ORDER BY ID_Acompañante DESC`;
 
     const [acompanantes] = await pool.query(query);
     res.json({ ok: true, datos: acompanantes });
@@ -36,7 +17,7 @@ const obtenerAcompanantesPorEstancia = async (req, res) => {
   try {
     const { idEstancia } = req.params;
     const [acompanantes] = await pool.query(
-      'SELECT * FROM Acompañantes WHERE ID_Estancia = ? ORDER BY ID_Acompañante ASC',
+      'SELECT * FROM v_acompanantes WHERE ID_Estancia = ? ORDER BY ID_Acompañante ASC',
       [idEstancia]
     );
     res.json({ ok: true, datos: acompanantes });
@@ -49,7 +30,7 @@ const obtenerAcompanantesPorEstancia = async (req, res) => {
 const obtenerAcompananteById = async (req, res) => {
   try {
     const { id } = req.params;
-    const [acompanante] = await pool.query('SELECT * FROM Acompañantes WHERE ID_Acompañante = ?', [id]);
+    const [acompanante] = await pool.query('SELECT * FROM v_acompanantes WHERE ID_Acompañante = ?', [id]);
 
     if (acompanante.length === 0) {
       return res.status(404).json({ ok: false, mensaje: 'Acompañante no encontrado' });

@@ -3,23 +3,7 @@ const pool = require('../config/db');
 // Listar todas las tarjetas registradas
 const obtenerTarjetas = async (req, res) => {
   try {
-    const query = `
-      SELECT 
-        t.ID_Tarjeta,
-        t.ID_Huesped,
-        CONCAT_WS(' ', h.Primer_Nombre, h.Primer_Apellido) AS Huesped,
-        t.Tipo_Tarjeta,
-        t.Marca,
-        t.Ultimos_Cuatro_Digitos,
-        t.Nombre_Titular,
-        t.Mes_Expiracion,
-        t.Año_Expiracion,
-        t.Banco_Emisor,
-        t.Token_Pasarela
-      FROM Tarjetas_Pago t
-      LEFT JOIN Huespedes h ON t.ID_Huesped = h.ID_Huesped
-      ORDER BY t.ID_Tarjeta DESC
-    `;
+    const query = `SELECT * FROM v_tarjetas ORDER BY ID_Tarjeta DESC`;
 
     const [tarjetas] = await pool.query(query);
     res.json({ ok: true, datos: tarjetas });
@@ -33,11 +17,7 @@ const obtenerTarjetasPorHuesped = async (req, res) => {
   try {
     const { idHuesped } = req.params;
     const [tarjetas] = await pool.query(
-      `SELECT ID_Tarjeta, ID_Huesped, Tipo_Tarjeta, Marca, Ultimos_Cuatro_Digitos,
-              Nombre_Titular, Mes_Expiracion, Año_Expiracion, Banco_Emisor, Token_Pasarela
-       FROM Tarjetas_Pago
-       WHERE ID_Huesped = ?
-       ORDER BY ID_Tarjeta DESC`,
+      `SELECT * FROM v_tarjetas WHERE ID_Huesped = ? ORDER BY ID_Tarjeta DESC`,
       [idHuesped]
     );
     res.json({ ok: true, datos: tarjetas });
