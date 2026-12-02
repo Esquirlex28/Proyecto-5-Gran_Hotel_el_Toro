@@ -93,6 +93,13 @@ const eliminarComodidad = async (req, res) => {
       mensaje: "Comodidad eliminada correctamente",
     });
   } catch (error) {
+    if (error.code === "ER_ROW_IS_REFERENCED_2") {
+      return res.status(409).json({
+        ok: false,
+        mensaje:
+          "No se puede eliminar la comodidad porque está asignada a un tipo de habitación",
+      });
+    }
     manejoErroresDB(res, error);
   }
 };
