@@ -57,6 +57,7 @@ import CartDemo from '../landing/demos/CartDemo'
 import CheckoutDemo from '../landing/demos/CheckoutDemo'
 import { ReservationsDemo } from './reservaciones'
 import HotelOperationsDemo from './HotelOperationsDemo'
+import { SeasonsDemo } from './temporadas'
 
 const HotelCatalog = () => {
   const [nombre, setNombre] = useState('')
@@ -1347,6 +1348,12 @@ const HotelCatalog = () => {
       <hr className="my-5" />
 
       <HotelOperationsDemo />
+
+      {/* 22. COMPONENTES DE TEMPORADAS Y DESCUENTOS */}
+
+      <hr className="my-5" />
+
+      <SeasonsDemo />
 
     </>
   )
