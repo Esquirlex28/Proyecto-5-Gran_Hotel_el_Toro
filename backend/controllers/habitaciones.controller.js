@@ -284,6 +284,54 @@ const cambiarEstadoHabitacion = async (req, res) => {
   }
 };
 
+const obtenerHabitacionesSucias = async (req, res) => {
+  try {
+    const [filas] = await pool.query(
+      `SELECT *
+       FROM v_estado_habitaciones
+       WHERE ID_Estado_Habitacion = 4
+       ORDER BY ID_Piso ASC, Numero_Habitacion ASC`,
+    );
+    res.json({ ok: true, datos: filas });
+  } catch (error) {
+    manejoErroresDB(res, error);
+  }
+};
+
+const marcarHabitacionLimpia = async (req, res) => {
+  try {
+    const [habitaciones] = await pool.query(
+      "SELECT ID_Habitacion, Numero_Habitacion, ID_Estado_Habitacion FROM Habitaciones WHERE ID_Habitacion = ?",
+      [req.params.id],
+    );
+    if (habitaciones.length === 0) {
+      return res
+        .status(404)
+        .json({ ok: false, mensaje: "Habitación no encontrada" });
+    }
+
+    if (habitaciones[0].ID_Estado_Habitacion !== 4) {
+      return res.status(409).json({
+        ok: false,
+        mensaje:
+          "Solo se pueden marcar como limpias las habitaciones en estado Sucia",
+      });
+    }
+
+    await pool.query(
+      "UPDATE Habitaciones SET ID_Estado_Habitacion = 1 WHERE ID_Habitacion = ?",
+      [req.params.id],
+    );
+
+    res.json({
+      ok: true,
+      mensaje: `Habitación ${habitaciones[0].Numero_Habitacion} marcada como limpia y disponible`,
+    });
+  } catch (error) {
+    manejoErroresDB(res, error);
+  }
+};
+
 module.exports = {
   obtenerHabitaciones,
   obtenerHabitacionporID,
@@ -292,4 +340,6 @@ module.exports = {
   eliminarHabitacion,
   obtenerHabitacionesconestado,
   cambiarEstadoHabitacion,
+  obtenerHabitacionesSucias,
+  marcarHabitacionLimpia
 };
