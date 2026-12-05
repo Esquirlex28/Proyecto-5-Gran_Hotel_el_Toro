@@ -29,14 +29,12 @@ const obtenerCategoriaServicioPorId = async (req, res) => {
 
 const crearCategoriaServicio = async (req, res) => {
   try {
-    const { Nombre_Categoria, Descripcion } = req.body;
+    const { Nombre_Categoria, Descripcion } = req.body || {};
     if (!Nombre_Categoria?.trim()) {
-      return res
-        .status(400)
-        .json({
-          ok: false,
-          mensaje: "El nombre de la categoría es obligatorio",
-        });
+      return res.status(400).json({
+        ok: false,
+        mensaje: "El nombre de la categoría es obligatorio",
+      });
     }
 
     const [resultado] = await pool.query(
@@ -55,31 +53,30 @@ const crearCategoriaServicio = async (req, res) => {
 
 const editarCategoriaServicio = async (req, res) => {
   try {
-    const { Nombre_Categoria, Descripcion, Estado = 1 } = req.body;
+    const { Nombre_Categoria, Descripcion, Estado } = req.body || {};
     if (!Nombre_Categoria?.trim()) {
-      return res
-        .status(400)
-        .json({
-          ok: false,
-          mensaje: "El nombre de la categoría es obligatorio",
-        });
+      return res.status(400).json({
+        ok: false,
+        mensaje: "El nombre de la categoría es obligatorio",
+      });
     }
 
-    if (Number(Estado) !== 0 && Number(Estado) !== 1) {
+    if (Estado != null && Number(Estado) !== 0 && Number(Estado) !== 1) {
       return res
         .status(400)
         .json({ ok: false, mensaje: "El estado debe ser 0 o 1" });
     }
 
     const [resultado] = await pool.query(
-      "UPDATE Categorias_Servicios SET Nombre_Categoria = ?, Descripcion = ?, Estado = ? WHERE ID_Categoria_Servicio = ?",
+      "UPDATE Categorias_Servicios SET Nombre_Categoria = ?, Descripcion = ?, Estado = COALESCE(?, Estado) WHERE ID_Categoria_Servicio = ?",
       [
         Nombre_Categoria.trim(),
         Descripcion?.trim() || null,
-        Number(Estado),
+        Estado == null ? null : Number(Estado),
         req.params.id,
       ],
     );
+
     if (resultado.affectedRows === 0) {
       return res
         .status(404)

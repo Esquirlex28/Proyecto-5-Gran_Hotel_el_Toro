@@ -6,8 +6,7 @@ const obtenerComodidadesPorTipo = async (req, res) => {
     const { idTipo } = req.params;
 
     const [filas] = await pool.query(
-      `SELECT * FROM v_comodidades_tipo WHERE ID_Tipo_Habitacion = ?
-      `,
+      "SELECT * FROM v_comodidades_tipo WHERE ID_Tipo_Habitacion = ?",
       [idTipo],
     );
     if (filas.length === 0) {
@@ -26,7 +25,7 @@ const obtenerComodidadesPorTipo = async (req, res) => {
 
 const agregarComodidad = async (req, res) => {
   try {
-    const { ID_Tipo_Habitacion, ID_Comodidad, Observaciones } = req.body;
+    const { ID_Tipo_Habitacion, ID_Comodidad, Observaciones } = req.body || {};
     if (!ID_Tipo_Habitacion) {
       return res
         .status(400)
@@ -60,17 +59,30 @@ const agregarComodidad = async (req, res) => {
       id: resultado.insertId,
     });
   } catch (error) {
+    if (error.code === "ER_DUP_ENTRY") {
+      return res.status(409).json({
+        ok: false,
+        mensaje: "Esta comodidad ya está asignada a este tipo de habitación",
+      });
+    }
     if (error.code === "ER_NO_REFERENCED_ROW_2") {
       if (error.sqlMessage?.includes("FK_Tipo_Habitacion_Comodidad")) {
-        return res
-          .status(400)
-          .json({ ok: false, mensaje: "El tipo de habitación indicado no existe" });
+        return res.status(400).json({
+          ok: false,
+          mensaje: "El tipo de habitación indicado no existe",
+        });
       }
       if (error.sqlMessage?.includes("FK_Comodidad")) {
         return res
           .status(400)
           .json({ ok: false, mensaje: "La comodidad indicada no existe" });
       }
+    }
+    if (error.code === "ER_DATA_TOO_LONG") {
+      return res.status(400).json({
+        ok: false,
+        mensaje: "Uno de los campos supera el límite de caracteres permitido",
+      });
     }
     manejoErroresDB(res, error);
   }

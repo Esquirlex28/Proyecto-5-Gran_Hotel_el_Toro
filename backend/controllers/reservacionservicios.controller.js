@@ -1,10 +1,7 @@
 const pool = require("../config/db");
 const manejoErroresDB = require("../utils/manejoErroresDB.js");
 
-const obtenerReservacionServicios = async (req, res) => {
-  try {
-    const [filas] = await pool.query(
-      `SELECT rs.ID_Reservacion_Servicio,
+const sql = `SELECT rs.ID_Reservacion_Servicio,
               rs.ID_Reservacion,
               r.Codigo_Reservacion,
               rs.ID_Servicio_Adicional,
@@ -19,9 +16,11 @@ const obtenerReservacionServicios = async (req, res) => {
        FROM Reservacion_Servicios rs
        INNER JOIN Reservaciones r ON r.ID_Reservacion = rs.ID_Reservacion
        INNER JOIN Servicios_Adicionales s ON s.ID_Servicio_Adicional = rs.ID_Servicio_Adicional
-       INNER JOIN Categorias_Servicios c ON c.ID_Categoria_Servicio = s.ID_Categoria
-       ORDER BY rs.Fecha_Servicio DESC`,
-    );
+       INNER JOIN Categorias_Servicios c ON c.ID_Categoria_Servicio = s.ID_Categoria`;
+
+const obtenerReservacionServicios = async (req, res) => {
+  try {
+    const [filas] = await pool.query(`${sql} ORDER BY rs.Fecha_Servicio DESC`);
     res.json({ ok: true, datos: filas });
   } catch (error) {
     manejoErroresDB(res, error);
@@ -31,24 +30,7 @@ const obtenerReservacionServicios = async (req, res) => {
 const obtenerServiciosPorReservacion = async (req, res) => {
   try {
     const [filas] = await pool.query(
-      `SELECT rs.ID_Reservacion_Servicio,
-              rs.ID_Reservacion,
-              r.Codigo_Reservacion,
-              rs.ID_Servicio_Adicional,
-              s.Codigo_Servicio,
-              s.Nombre_servicio,
-              c.Nombre_Categoria,
-              rs.Fecha_Servicio,
-              rs.Cantidad,
-              rs.Precio_Unitario,
-              rs.Total_Servicio,
-              rs.Estado
-       FROM Reservacion_Servicios rs
-       INNER JOIN Reservaciones r ON r.ID_Reservacion = rs.ID_Reservacion
-       INNER JOIN Servicios_Adicionales s ON s.ID_Servicio_Adicional = rs.ID_Servicio_Adicional
-       INNER JOIN Categorias_Servicios c ON c.ID_Categoria_Servicio = s.ID_Categoria
-       WHERE rs.ID_Reservacion = ?
-       ORDER BY rs.Fecha_Servicio DESC`,
+      `${sql} WHERE rs.ID_Reservacion = ? ORDER BY rs.Fecha_Servicio DESC`,
       [req.params.idReservacion],
     );
     res.json({ ok: true, datos: filas });
@@ -59,7 +41,7 @@ const obtenerServiciosPorReservacion = async (req, res) => {
 
 const crearServicioReservacion = async (req, res) => {
   try {
-    const { ID_Servicio_Adicional, Cantidad, ID_Reservacion } = req.body;
+    const { ID_Servicio_Adicional, Cantidad, ID_Reservacion } = req.body || {};
     if (!ID_Servicio_Adicional || !ID_Reservacion || Cantidad === undefined) {
       return res.status(400).json({ ok: false, mensaje: "Faltan datos" });
     }
@@ -118,15 +100,20 @@ const crearServicioReservacion = async (req, res) => {
       });
     }
 
+    const cantidad = Number(Cantidad);
     const precioUnitario = Number(servicios[0].Precio_Unitario);
-    const totalServicio = Number((Number(Cantidad) * precioUnitario).toFixed(2));
+    const totalServicio = Number((cantidad * precioUnitario).toFixed(2));
+    const ahora = new Date().toLocaleString("sv-SE", {
+      timeZone: "America/Tegucigalpa",
+    });
 
     const [resultado] = await pool.query(
-      "INSERT INTO Reservacion_Servicios (ID_Reservacion, ID_Servicio_Adicional, Cantidad, Precio_Unitario, Total_Servicio) VALUES (?, ?, ?, ?, ?)",
+      "INSERT INTO Reservacion_Servicios (ID_Reservacion, ID_Servicio_Adicional, Fecha_Servicio, Cantidad, Precio_Unitario, Total_Servicio) VALUES (?, ?, ?, ?, ?, ?)",
       [
         ID_Reservacion,
         ID_Servicio_Adicional,
-        Cantidad,
+        ahora,
+        cantidad,
         precioUnitario,
         totalServicio,
       ],
@@ -170,7 +157,7 @@ const crearServicioReservacion = async (req, res) => {
 
 const editarServicioReservacion = async (req, res) => {
   try {
-    const { Cantidad } = req.body;
+    const { Cantidad } = req.body || {};
     if (Cantidad === undefined) {
       return res
         .status(400)
@@ -201,13 +188,14 @@ const editarServicioReservacion = async (req, res) => {
     if (registros[0].Estado_Reservacion !== 1) {
       return res.status(409).json({
         ok: false,
-        mensaje:
-          "Solo se pueden editar servicios de reservaciones confirmadas",
+        mensaje: "Solo se pueden editar servicios de reservaciones confirmadas",
       });
     }
 
     const precioUnitario = Number(registros[0].Precio_Unitario);
-    const totalServicio = Number((Number(Cantidad) * precioUnitario).toFixed(2));
+    const totalServicio = Number(
+      (Number(Cantidad) * precioUnitario).toFixed(2),
+    );
 
     await pool.query(
       "UPDATE Reservacion_Servicios SET Cantidad = ?, Total_Servicio = ? WHERE ID_Reservacion_Servicio = ?",
@@ -280,5 +268,5 @@ module.exports = {
   obtenerServiciosPorReservacion,
   crearServicioReservacion,
   editarServicioReservacion,
-  eliminarServicioReservacion
+  eliminarServicioReservacion,
 };

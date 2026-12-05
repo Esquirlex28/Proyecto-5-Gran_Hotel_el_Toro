@@ -2,34 +2,20 @@ const pool = require("../config/db");
 const manejoErroresDB = require("../utils/manejoErroresDB.js");
 
 const sql = `
-  SELECT ch.ID_Consumo,
-         ch.ID_Estancia,
-         e.ID_Reservacion,
-         r.Codigo_Reservacion,
-         e.ID_Habitacion,
-         h.Numero_Habitacion,
-         ch.ID_Servicio_Adicional,
-         s.Codigo_Servicio,
-         s.Nombre_servicio,
-         c.Nombre_Categoria,
-         ch.ID_Empleado,
-         ch.Fecha_Consumo,
-         ch.Cantidad_Consumo,
-         ch.Precio_Unitario,
-         ch.Total_Consumo,
-         ch.Estado
-  FROM Consumos_Huesped ch
-  INNER JOIN Estancias e ON e.ID_Estancia = ch.ID_Estancia
-  INNER JOIN Reservaciones r ON r.ID_Reservacion = e.ID_Reservacion
-  INNER JOIN Habitaciones h ON h.ID_Habitacion = e.ID_Habitacion
-  INNER JOIN Servicios_Adicionales s ON s.ID_Servicio_Adicional = ch.ID_Servicio_Adicional
-  INNER JOIN Categorias_Servicios c ON c.ID_Categoria_Servicio = s.ID_Categoria
+  SELECT vc.*,
+         ve.ID_Reservacion,
+         ve.Codigo_Reservacion,
+         ve.ID_Habitacion,
+         ve.Numero_Habitacion,
+         ve.Cliente
+  FROM v_consumos_detalle vc
+  INNER JOIN v_estancias_detalle ve ON ve.ID_Estancia = vc.ID_Estancia
 `;
 
 const obtenerConsumos = async (req, res) => {
   try {
     const [filas] = await pool.query(
-      `${sql} ORDER BY ch.Fecha_Consumo DESC`,
+      `${sql} ORDER BY vc.Fecha_Consumo DESC`,
     );
     res.json({ ok: true, datos: filas });
   } catch (error) {
@@ -40,7 +26,7 @@ const obtenerConsumos = async (req, res) => {
 const obtenerConsumosPorEstancia = async (req, res) => {
   try {
     const [filas] = await pool.query(
-      `${sql} WHERE ch.ID_Estancia = ? ORDER BY ch.Fecha_Consumo DESC`,
+      `${sql} WHERE vc.ID_Estancia = ? ORDER BY vc.Fecha_Consumo DESC`,
       [req.params.idEstancia],
     );
     res.json({ ok: true, datos: filas });
@@ -52,7 +38,7 @@ const obtenerConsumosPorEstancia = async (req, res) => {
 const obtenerConsumosPorHabitacion = async (req, res) => {
   try {
     const [filas] = await pool.query(
-      `${sql} WHERE e.ID_Habitacion = ? AND e.Fecha_Salida IS NULL ORDER BY ch.Fecha_Consumo DESC`,
+      `${sql} WHERE ve.ID_Habitacion = ? AND ve.Fecha_Salida IS NULL ORDER BY vc.Fecha_Consumo DESC`,
       [req.params.idHabitacion],
     );
     res.json({ ok: true, datos: filas });
@@ -64,7 +50,7 @@ const obtenerConsumosPorHabitacion = async (req, res) => {
 const obtenerConsumosPorReservacion = async (req, res) => {
   try {
     const [filas] = await pool.query(
-      `${sql} WHERE e.ID_Reservacion = ? ORDER BY ch.Fecha_Consumo DESC`,
+      `${sql} WHERE ve.ID_Reservacion = ? ORDER BY vc.Fecha_Consumo DESC`,
       [req.params.idReservacion],
     );
     res.json({ ok: true, datos: filas });
@@ -76,7 +62,7 @@ const obtenerConsumosPorReservacion = async (req, res) => {
 const obtenerConsumoPorId = async (req, res) => {
   try {
     const [filas] = await pool.query(
-      `${sql} WHERE ch.ID_Consumo = ?`,
+      `${sql} WHERE vc.ID_Consumo = ?`,
       [req.params.id],
     );
     if (filas.length === 0) {
@@ -97,7 +83,7 @@ const crearConsumo = async (req, res) => {
       ID_Servicio_Adicional,
       ID_Empleado,
       Cantidad_Consumo,
-    } = req.body;
+    } = req.body || {};
 
     if (
       !ID_Estancia ||
@@ -156,6 +142,10 @@ const crearConsumo = async (req, res) => {
       });
     }
 
+    const ahora = new Date().toLocaleString("sv-SE", {
+      timeZone: "America/Tegucigalpa",
+    });
+
     const precioUnitario = Number(servicios[0].Precio_Unitario);
     const totalConsumo = Number(
       (Number(Cantidad_Consumo) * precioUnitario).toFixed(2),
@@ -163,12 +153,13 @@ const crearConsumo = async (req, res) => {
 
     const [resultado] = await pool.query(
       `INSERT INTO Consumos_Huesped
-       (ID_Estancia, ID_Servicio_Adicional, ID_Empleado, Cantidad_Consumo, Precio_Unitario, Total_Consumo)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+       (ID_Estancia, ID_Servicio_Adicional, ID_Empleado, Fecha_Consumo, Cantidad_Consumo, Precio_Unitario, Total_Consumo)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [
         ID_Estancia,
         ID_Servicio_Adicional,
         ID_Empleado,
+        ahora,
         Number(Cantidad_Consumo),
         precioUnitario,
         totalConsumo,
@@ -215,7 +206,7 @@ const crearConsumo = async (req, res) => {
 
 const editarConsumo = async (req, res) => {
   try {
-    const { Cantidad_Consumo } = req.body;
+    const { Cantidad_Consumo } = req.body || {};
     if (Cantidad_Consumo === undefined) {
       return res
         .status(400)
