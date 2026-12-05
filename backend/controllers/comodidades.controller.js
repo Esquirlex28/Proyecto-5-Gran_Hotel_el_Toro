@@ -3,7 +3,9 @@ const manejoErroresDB = require("../utils/manejoErroresDB");
 
 const obtenerComodidades = async (req, res) => {
   try {
-    const [comodidades] = await pool.query("SELECT * FROM Catalogo_Comodidades");
+    const [comodidades] = await pool.query(
+      "SELECT * FROM Catalogo_Comodidades",
+    );
     res.json({ ok: true, datos: comodidades });
   } catch (error) {
     manejoErroresDB(res, error);
@@ -29,7 +31,7 @@ const obtenerComodidadPorId = async (req, res) => {
 
 const crearComodidad = async (req, res) => {
   try {
-    const { Nombre_Comodidad } = req.body;
+    const { Nombre_Comodidad } = req.body || {};
     if (!Nombre_Comodidad?.trim()) {
       return res.status(400).json({
         ok: false,
@@ -54,7 +56,7 @@ const crearComodidad = async (req, res) => {
 
 const editarComodidad = async (req, res) => {
   try {
-    const { Nombre_Comodidad, Estado } = req.body;
+    const { Nombre_Comodidad, Estado } = req.body || {};
     if (!Nombre_Comodidad?.trim()) {
       return res.status(400).json({
         ok: false,
@@ -62,9 +64,21 @@ const editarComodidad = async (req, res) => {
       });
     }
 
+    if (Estado === undefined || Estado === null) {
+      return res
+        .status(400)
+        .json({ ok: false, mensaje: "El estado es inválido" });
+    }
+
+    if (Number(Estado) !== 0 && Number(Estado) !== 1) {
+      return res
+        .status(400)
+        .json({ ok: false, mensaje: "El estado debe ser 0 o 1" });
+    }
+
     const [resultado] = await pool.query(
-      "UPDATE Catalogo_Comodidades SET Nombre_Comodidad = ?, Estado = COALESCE(?, Estado) WHERE ID_Comodidad = ?",
-      [Nombre_Comodidad.trim(), Estado ?? null, req.params.id],
+      "UPDATE Catalogo_Comodidades SET Nombre_Comodidad = ?, Estado = ? WHERE ID_Comodidad = ?",
+      [Nombre_Comodidad.trim(),Number(Estado), req.params.id],
     );
     if (resultado.affectedRows === 0) {
       return res
@@ -86,7 +100,7 @@ const eliminarComodidad = async (req, res) => {
     if (resultado.affectedRows === 0) {
       return res
         .status(404)
-        .json({ ok: false, mensaje: "Comodidad no encontrado" });
+        .json({ ok: false, mensaje: "Comodidad no encontrada" });
     }
     res.json({
       ok: true,
@@ -106,9 +120,17 @@ const eliminarComodidad = async (req, res) => {
 
 const cambiarEstadoComodidad = async (req, res) => {
   try {
-    const { Estado } = req.body;
-    if (![0, 1].includes(Number(Estado))) {
-      return res.status(400).json({ ok: false, mensaje: "El Estado debe ser 1 o 0" });
+    const { Estado } = req.body || {};
+    if (Estado === undefined) {
+      return res
+        .status(400)
+        .json({ ok: false, mensaje: "El estado es invalido" });
+    }
+
+    if (Number(Estado) !== 0 && Number(Estado) !== 1) {
+      return res
+        .status(400)
+        .json({ ok: false, mensaje: "El estado debe ser 0 o 1" });
     }
 
     const [resultado] = await pool.query(
@@ -117,10 +139,15 @@ const cambiarEstadoComodidad = async (req, res) => {
     );
 
     if (resultado.affectedRows === 0) {
-      return res.status(404).json({ ok: false, mensaje: "Comodidad no encontrada" });
+      return res
+        .status(404)
+        .json({ ok: false, mensaje: "Comodidad no encontrada" });
     }
 
-    res.json({ ok: true, mensaje: "Estado de la comodidad actualizado correctamente" });
+    res.json({
+      ok: true,
+      mensaje: "Estado de la comodidad actualizado correctamente",
+    });
   } catch (error) {
     manejoErroresDB(res, error);
   }

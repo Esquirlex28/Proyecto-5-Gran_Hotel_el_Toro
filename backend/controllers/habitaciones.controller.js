@@ -48,7 +48,7 @@ const crearHabitacion = async (req, res) => {
       ID_Piso,
       Tipo_Vista,
       ID_Estado_Habitacion,
-    } = req.body;
+    } = req.body || {};
 
     const numHabitacion = Number(Numero_Habitacion);
     if (
@@ -93,20 +93,23 @@ const crearHabitacion = async (req, res) => {
     });
   } catch (error) {
     if (error.code === "ER_DUP_ENTRY") {
-      return res
-        .status(409)
-        .json({ ok: false, mensaje: "Ya existe una habitación con ese número" });
+      return res.status(409).json({
+        ok: false,
+        mensaje: "Ya existe una habitación con ese número",
+      });
     }
     if (error.code === "ER_CHECK_CONSTRAINT_VIOLATED") {
-      return res
-        .status(400)
-        .json({ ok: false, mensaje: "El número de habitación debe ser mayor a 0" });
+      return res.status(400).json({
+        ok: false,
+        mensaje: "El número de habitación debe ser mayor a 0",
+      });
     }
     if (error.code === "ER_NO_REFERENCED_ROW_2") {
       if (error.sqlMessage?.includes("FK_Habitacion_Tipo")) {
-        return res
-          .status(400)
-          .json({ ok: false, mensaje: "El tipo de habitación indicado no existe" });
+        return res.status(400).json({
+          ok: false,
+          mensaje: "El tipo de habitación indicado no existe",
+        });
       }
       if (error.sqlMessage?.includes("FK_Habitacion_Piso")) {
         return res
@@ -114,10 +117,17 @@ const crearHabitacion = async (req, res) => {
           .json({ ok: false, mensaje: "El piso indicado no existe" });
       }
       if (error.sqlMessage?.includes("FK_Habitacion_Estado")) {
-        return res
-          .status(400)
-          .json({ ok: false, mensaje: "El estado de habitación indicado no existe" });
+        return res.status(400).json({
+          ok: false,
+          mensaje: "El estado de habitación indicado no existe",
+        });
       }
+    }
+    if (error.code === "ER_DATA_TOO_LONG") {
+      return res.status(400).json({
+        ok: false,
+        mensaje: "El campo Tipo_Vista supera el límite de 500 caracteres",
+      });
     }
     manejoErroresDB(res, error);
   }
@@ -131,7 +141,7 @@ const editarHabitacion = async (req, res) => {
       ID_Piso,
       Tipo_Vista,
       ID_Estado_Habitacion,
-    } = req.body;
+    } = req.body || {};
 
     const numHabitacion = Number(Numero_Habitacion);
     if (
@@ -179,20 +189,23 @@ const editarHabitacion = async (req, res) => {
     res.json({ ok: true, mensaje: "Habitacion actualizada correctamente" });
   } catch (error) {
     if (error.code === "ER_DUP_ENTRY") {
-      return res
-        .status(409)
-        .json({ ok: false, mensaje: "Ya existe una habitación con ese número" });
+      return res.status(409).json({
+        ok: false,
+        mensaje: "Ya existe una habitación con ese número",
+      });
     }
     if (error.code === "ER_CHECK_CONSTRAINT_VIOLATED") {
-      return res
-        .status(400)
-        .json({ ok: false, mensaje: "El número de habitación debe ser mayor a 0" });
+      return res.status(400).json({
+        ok: false,
+        mensaje: "El número de habitación debe ser mayor a 0",
+      });
     }
     if (error.code === "ER_NO_REFERENCED_ROW_2") {
       if (error.sqlMessage?.includes("FK_Habitacion_Tipo")) {
-        return res
-          .status(400)
-          .json({ ok: false, mensaje: "El tipo de habitación indicado no existe" });
+        return res.status(400).json({
+          ok: false,
+          mensaje: "El tipo de habitación indicado no existe",
+        });
       }
       if (error.sqlMessage?.includes("FK_Habitacion_Piso")) {
         return res
@@ -200,10 +213,17 @@ const editarHabitacion = async (req, res) => {
           .json({ ok: false, mensaje: "El piso indicado no existe" });
       }
       if (error.sqlMessage?.includes("FK_Habitacion_Estado")) {
-        return res
-          .status(400)
-          .json({ ok: false, mensaje: "El estado de habitación indicado no existe" });
+        return res.status(400).json({
+          ok: false,
+          mensaje: "El estado de habitación indicado no existe",
+        });
       }
+    }
+    if (error.code === "ER_DATA_TOO_LONG") {
+      return res.status(400).json({
+        ok: false,
+        mensaje: "El campo Tipo_Vista supera el límite de 500 caracteres",
+      });
     }
     manejoErroresDB(res, error);
   }
@@ -244,7 +264,7 @@ const eliminarHabitacion = async (req, res) => {
 
 const cambiarEstadoHabitacion = async (req, res) => {
   try {
-    const { ID_Estado_Habitacion, Nombre_Estado } = req.body;
+    const { ID_Estado_Habitacion, Nombre_Estado } = req.body || {};
     let idEstadoFinal = ID_Estado_Habitacion;
 
     if (!idEstadoFinal && !Nombre_Estado?.trim()) {
@@ -267,6 +287,19 @@ const cambiarEstadoHabitacion = async (req, res) => {
       idEstadoFinal = estados[0].ID_Estado_Habitacion;
     }
 
+    const [estanciaActiva] = await pool.query(
+      "SELECT ID_Estancia FROM Estancias WHERE ID_Habitacion = ? AND Fecha_Salida IS NULL",
+      [req.params.id],
+    );
+
+    if (estanciaActiva.length > 0) {
+      return res.status(409).json({
+        ok: false,
+        mensaje:
+          "No se puede cambiar el estado mientras la habitación tiene una estancia activa",
+      });
+    }
+
     const [resultado] = await pool.query(
       "UPDATE Habitaciones SET ID_Estado_Habitacion = ? WHERE ID_Habitacion = ?",
       [idEstadoFinal, req.params.id],
@@ -280,6 +313,12 @@ const cambiarEstadoHabitacion = async (req, res) => {
 
     res.json({ ok: true, mensaje: "Estado actualizado correctamente" });
   } catch (error) {
+    if (error.code === "ER_NO_REFERENCED_ROW_2") {
+      return res.status(400).json({
+        ok: false,
+        mensaje: "El estado de habitación indicado no existe",
+      });
+    }
     manejoErroresDB(res, error);
   }
 };
@@ -289,7 +328,7 @@ const obtenerHabitacionesSucias = async (req, res) => {
     const [filas] = await pool.query(
       `SELECT *
        FROM v_estado_habitaciones
-       WHERE ID_Estado_Habitacion = 4
+       WHERE ID_Estado_Habitacion = (SELECT ID_Estado_Habitacion FROM Estados_Habitacion WHERE Nombre_Estado = 'Sucia')
        ORDER BY ID_Piso ASC, Numero_Habitacion ASC`,
     );
     res.json({ ok: true, datos: filas });
@@ -341,5 +380,5 @@ module.exports = {
   obtenerHabitacionesconestado,
   cambiarEstadoHabitacion,
   obtenerHabitacionesSucias,
-  marcarHabitacionLimpia
+  marcarHabitacionLimpia,
 };

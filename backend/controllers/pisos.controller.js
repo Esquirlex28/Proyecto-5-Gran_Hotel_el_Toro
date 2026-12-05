@@ -12,10 +12,9 @@ const obtenerPisos = async (req, res) => {
 
 const obtenerPisoPorId = async (req, res) => {
   try {
-    const [filas] = await pool.query(
-      "SELECT * FROM Pisos WHERE ID_Piso = ?",
-      [req.params.id],
-    );
+    const [filas] = await pool.query("SELECT * FROM Pisos WHERE ID_Piso = ?", [
+      req.params.id,
+    ]);
     if (filas.length === 0) {
       return res.status(404).json({ ok: false, mensaje: "Piso no encontrado" });
     }
@@ -28,22 +27,27 @@ const obtenerPisoPorId = async (req, res) => {
 const crearPiso = async (req, res) => {
   try {
     const { Codigo_Piso, Nombre_Piso, Capacidad_Habitaciones, Observaciones } =
-      req.body;
+      req.body || {};
 
     if (
       !Codigo_Piso?.trim() ||
       !Nombre_Piso?.trim() ||
-      Capacidad_Habitaciones === undefined
+      Capacidad_Habitaciones === undefined ||
+      Capacidad_Habitaciones === null ||
+      String(Capacidad_Habitaciones).trim() === ""
     ) {
       return res.status(400).json({
         ok: false,
-        mensaje: "Codigo, nombre y capacidad son obligatorios",
+        mensaje: "Código, nombre y capacidad son obligatorios",
       });
     }
-    if (!(Number(Capacidad_Habitaciones) > 0)) {
-      return res
-        .status(400)
-        .json({ ok: false, mensaje: "La capacidad debe ser mayor a 0" });
+
+    const capacidad = Number(Capacidad_Habitaciones);
+    if (!Number.isInteger(capacidad) || capacidad <= 0) {
+      return res.status(400).json({
+        ok: false,
+        mensaje: "La capacidad debe ser un número entero mayor a 0",
+      });
     }
 
     const [resultado] = await pool.query(
@@ -51,7 +55,7 @@ const crearPiso = async (req, res) => {
       [
         Codigo_Piso.trim(),
         Nombre_Piso.trim(),
-        Capacidad_Habitaciones,
+        capacidad,
         Observaciones?.trim() || null,
       ],
     );
@@ -67,6 +71,17 @@ const crearPiso = async (req, res) => {
         .status(409)
         .json({ ok: false, mensaje: "Ya existe un piso con ese código" });
     }
+    if (error.code === "ER_CHECK_CONSTRAINT_VIOLATED") {
+      return res
+        .status(400)
+        .json({ ok: false, mensaje: "La capacidad debe ser mayor a 0" });
+    }
+    if (error.code === "ER_DATA_TOO_LONG") {
+      return res.status(400).json({
+        ok: false,
+        mensaje: "Uno de los campos supera el límite de caracteres permitido",
+      });
+    }
     manejoErroresDB(res, error);
   }
 };
@@ -74,22 +89,27 @@ const crearPiso = async (req, res) => {
 const editarPiso = async (req, res) => {
   try {
     const { Codigo_Piso, Nombre_Piso, Capacidad_Habitaciones, Observaciones } =
-      req.body;
+      req.body || {};
 
     if (
       !Codigo_Piso?.trim() ||
       !Nombre_Piso?.trim() ||
-      Capacidad_Habitaciones === undefined
+      Capacidad_Habitaciones === undefined ||
+      Capacidad_Habitaciones === null ||
+      String(Capacidad_Habitaciones).trim() === ""
     ) {
       return res.status(400).json({
         ok: false,
-        mensaje: "Codigo, nombre y capacidad son obligatorios",
+        mensaje: "Código, nombre y capacidad son obligatorios",
       });
     }
-    if (!(Number(Capacidad_Habitaciones) > 0)) {
-      return res
-        .status(400)
-        .json({ ok: false, mensaje: "La capacidad debe ser mayor a 0" });
+
+    const capacidad = Number(Capacidad_Habitaciones);
+    if (!Number.isInteger(capacidad) || capacidad <= 0) {
+      return res.status(400).json({
+        ok: false,
+        mensaje: "La capacidad debe ser un número entero mayor a 0",
+      });
     }
 
     const [resultado] = await pool.query(
@@ -97,7 +117,7 @@ const editarPiso = async (req, res) => {
       [
         Codigo_Piso.trim(),
         Nombre_Piso.trim(),
-        Capacidad_Habitaciones,
+        capacidad,
         Observaciones?.trim() || null,
         req.params.id,
       ],
@@ -111,6 +131,17 @@ const editarPiso = async (req, res) => {
       return res
         .status(409)
         .json({ ok: false, mensaje: "Ya existe un piso con ese código" });
+    }
+    if (error.code === "ER_CHECK_CONSTRAINT_VIOLATED") {
+      return res
+        .status(400)
+        .json({ ok: false, mensaje: "La capacidad debe ser mayor a 0" });
+    }
+    if (error.code === "ER_DATA_TOO_LONG") {
+      return res.status(400).json({
+        ok: false,
+        mensaje: "Uno de los campos supera el límite de caracteres permitido",
+      });
     }
     manejoErroresDB(res, error);
   }
@@ -130,7 +161,8 @@ const eliminarPiso = async (req, res) => {
     if (error.code === "ER_ROW_IS_REFERENCED_2") {
       return res.status(409).json({
         ok: false,
-        mensaje: "No se puede eliminar el piso porque tiene habitaciones asignadas",
+        mensaje:
+          "No se puede eliminar el piso porque tiene habitaciones asignadas",
       });
     }
     manejoErroresDB(res, error);
