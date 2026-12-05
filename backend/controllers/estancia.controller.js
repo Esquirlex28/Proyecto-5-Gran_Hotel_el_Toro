@@ -39,7 +39,8 @@ const listarEstanciaPorId = async (req, res) => {
 const checkInEstancia = async (req, res) => {
   let conexion;
   try {
-    const { ID_Huesped, ID_Reservacion, ID_Habitacion, ID_Empleado } = req.body;
+    const { ID_Huesped, ID_Reservacion, ID_Habitacion, ID_Empleado } =
+      req.body || {};
 
     if (!ID_Huesped || !ID_Reservacion || !ID_Habitacion || !ID_Empleado) {
       return res.status(400).json({ ok: false, mensaje: "Faltan datos" });
@@ -48,13 +49,16 @@ const checkInEstancia = async (req, res) => {
     const ahora = new Date().toLocaleString("sv-SE", {
       timeZone: "America/Tegucigalpa",
     });
+    const hoy = ahora.slice(0, 10); // NUEVO
 
     conexion = await pool.getConnection();
     await conexion.beginTransaction();
 
     const [reservas] = await conexion.query(
-      "SELECT Estado FROM Reservaciones WHERE ID_Reservacion = ? FOR UPDATE",
-      [ID_Reservacion],
+      `SELECT Estado,
+      (Fecha_Entrada_Esperada <= ? AND Fecha_Salida_Esperada > ?) AS EnFechas
+       FROM Reservaciones WHERE ID_Reservacion = ? FOR UPDATE`,
+      [hoy, hoy, ID_Reservacion],
     );
 
     if (reservas.length === 0) {
@@ -69,6 +73,14 @@ const checkInEstancia = async (req, res) => {
       return res.status(409).json({
         ok: false,
         mensaje: "La reservación no está activa para check-in",
+      });
+    }
+
+    if (!reservas[0].EnFechas) {
+      await conexion.rollback();
+      return res.status(409).json({
+        ok: false,
+        mensaje: "Hoy está fuera de las fechas de la reservación",
       });
     }
 
@@ -121,12 +133,10 @@ const checkInEstancia = async (req, res) => {
     // Los servicios reservados pendientes (Estado 1) pasan a ser consumos de esta estancia
     // para que se cobren en la factura; quedan como Realizados (Estado 2)
     const [serviciosCargados] = await conexion.query(
-      `INSERT INTO Consumos_Huesped
-       (ID_Estancia, ID_Servicio_Adicional, ID_Empleado, Cantidad_Consumo, Precio_Unitario, Total_Consumo)
-       SELECT ?, ID_Servicio_Adicional, ?, Cantidad, Precio_Unitario, Total_Servicio
-       FROM Reservacion_Servicios
-       WHERE ID_Reservacion = ? AND Estado = 1`,
-      [resultado.insertId, ID_Empleado, ID_Reservacion],
+      `INSERT INTO Consumos_Huesped(ID_Estancia, ID_Servicio_Adicional, ID_Empleado, Fecha_Consumo, Cantidad_Consumo, Precio_Unitario, Total_Consumo)
+       SELECT ?, ID_Servicio_Adicional, ?, ?, Cantidad, Precio_Unitario, Total_Servicio
+       FROM Reservacion_Servicios WHERE ID_Reservacion = ? AND Estado = 1`,
+      [resultado.insertId, ID_Empleado, ahora, ID_Reservacion],
     );
 
     await conexion.query(
@@ -232,7 +242,11 @@ const checkOutEstancia = async (req, res) => {
     );
 
     const [pendientes] = await conexion.query(
-      "SELECT ID_Estancia FROM Estancias WHERE ID_Reservacion = ? AND Fecha_Salida IS NULL",
+      `SELECT dr.ID_Habitacion
+       FROM Detalle_Reservacion dr
+       LEFT JOIN Estancias e
+       ON e.ID_Reservacion = dr.ID_Reservacion AND e.ID_Habitacion = dr.ID_Habitacion
+       WHERE dr.ID_Reservacion = ? AND e.Fecha_Salida IS NULL`,
       [estancia[0].ID_Reservacion],
     );
 
@@ -263,9 +277,41 @@ const checkOutEstancia = async (req, res) => {
   }
 };
 
+const estanciasSinCheckout = async (req, res) => {
+  try {
+    const hoy = new Date().toLocaleDateString("en-CA", {
+      timeZone: "America/Tegucigalpa",
+    });
+
+    const sql = `
+      SELECT ve.*, r.Fecha_Salida_Esperada, r.Estado AS Estado_Reservacion
+      FROM v_estancias_detalle ve
+      INNER JOIN Reservaciones r ON r.ID_Reservacion = ve.ID_Reservacion
+      WHERE ve.Fecha_Salida IS NULL
+        AND r.Fecha_Salida_Esperada < ?
+        AND r.Estado <> 4
+      ORDER BY r.Fecha_Salida_Esperada ASC, ve.Numero_Habitacion ASC
+    `;
+
+    const [resultado] = await pool.query(sql, [hoy]);
+
+    return res.status(200).json({
+      ok: true,
+      mensaje:
+        resultado.length === 0
+          ? "No hay estancias vencidas sin checkout"
+          : "Estancias sin checkout obtenidas correctamente",
+      datos: resultado,
+    });
+  } catch (error) {
+    manejoErroresDB(res, error);
+  }
+};
+
 module.exports = {
   listarEstancias,
   listarEstanciaPorId,
   checkInEstancia,
-  checkOutEstancia
+  checkOutEstancia,
+  estanciasSinCheckout,
 };

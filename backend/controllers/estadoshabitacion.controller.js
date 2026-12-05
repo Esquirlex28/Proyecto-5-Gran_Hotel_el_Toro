@@ -29,7 +29,7 @@ const obtenerEstadoHabitacionPorId = async (req, res) => {
 
 const crearEstadoHabitacion = async (req, res) => {
   try {
-    const { Nombre_Estado, Observaciones } = req.body;
+    const { Nombre_Estado, Observaciones } = req.body || {};
     if (!Nombre_Estado?.trim()) {
       return res
         .status(400)
@@ -45,13 +45,25 @@ const crearEstadoHabitacion = async (req, res) => {
       id: resultado.insertId,
     });
   } catch (error) {
+    if (error.code === "ER_DATA_TOO_LONG") {
+      return res.status(400).json({
+        ok: false,
+        mensaje: "Uno de los campos supera el límite de caracteres permitido",
+      });
+    }
     manejoErroresDB(res, error);
   }
 };
 
 const editarEstadoHabitacion = async (req, res) => {
   try {
-    const { Nombre_Estado, Observaciones } = req.body;
+    if ([1, 2, 3, 4, 6].includes(Number(req.params.id))) {
+      return res.status(409).json({
+        ok: false,
+        mensaje: "Este estado es del sistema y no se puede modificar",
+      });
+    }
+    const { Nombre_Estado, Observaciones } = req.body || {};
     if (!Nombre_Estado?.trim()) {
       return res
         .status(400)
@@ -68,12 +80,24 @@ const editarEstadoHabitacion = async (req, res) => {
     }
     res.json({ ok: true, mensaje: "Estado actualizado correctamente" });
   } catch (error) {
+    if (error.code === "ER_DATA_TOO_LONG") {
+      return res.status(400).json({
+        ok: false,
+        mensaje: "Uno de los campos supera el límite de caracteres permitido",
+      });
+    }
     manejoErroresDB(res, error);
   }
 };
 
 const eliminarEstadoHabitacion = async (req, res) => {
   try {
+     if ([1, 2, 3, 4, 6].includes(Number(req.params.id))) {
+      return res.status(409).json({
+        ok: false,
+        mensaje: "Este estado es del sistema y no se puede eliminar",
+      });
+    }
     const [resultado] = await pool.query(
       "DELETE FROM Estados_Habitacion WHERE ID_Estado_Habitacion = ?",
       [req.params.id],
