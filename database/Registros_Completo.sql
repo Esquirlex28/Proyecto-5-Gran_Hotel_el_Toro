@@ -714,3 +714,9 @@ INSERT INTO Detalles_Pago_Factura (ID_Pago_Factura, ID_Metodo_Pago, Monto_Pagado
 (20,3,9686.00,NULL,NULL,NULL,NULL,NULL,NULL,NULL,12,'AUT-905114','Pago con tarjeta de débito'),
 (21,2,28177.50,NULL,NULL,NULL,NULL,NULL,NULL,NULL,13,'AUT-905115','Pago con tarjeta de crédito'),
 (22,5,44840.00,NULL,NULL,'CCO-009-0022',NULL,NULL,NULL,'2026-11-25',NULL,NULL,'Cargo a empresa con convenio corporativo');
+
+
+INSERT INTO Temporadas_Alta (Nombre_Temporada, Fecha_Inicio, Fecha_Fin, Estado) VALUES
+('Semana Santa', '2026-03-29', '2026-04-05', 1),
+('Semana Morazánica', '2026-10-01', '2026-10-07', 1),
+('Navidad y Fin de Año', '2026-12-20', '2026-12-31', 1);
