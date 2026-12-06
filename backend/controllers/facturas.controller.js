@@ -1,43 +1,49 @@
 const pool = require('../config/db');
 
-// Calcula el Domingo de Resurrección (algoritmo gregoriano estándar) para detectar Semana Santa
-const obtenerDomingoPascua = (anio) => {
-  const a = anio % 19;
-  const b = Math.floor(anio / 100);
-  const c = anio % 100;
-  const d = Math.floor(b / 4);
-  const e = b % 4;
-  const f = Math.floor((b + 8) / 25);
-  const g = Math.floor((b - f + 1) / 3);
-  const h = (19 * a + b - d - g + 15) % 30;
-  const i = Math.floor(c / 4);
-  const k = c % 4;
-  const l = (32 + 2 * e + 2 * i - h - k) % 7;
-  const m = Math.floor((a + 11 * h + 22 * l) / 451);
-  const mes = Math.floor((h + l - 7 * m + 114) / 31); // 3 = Marzo, 4 = Abril
-  const dia = ((h + l - 7 * m + 114) % 31) + 1;
-  return new Date(anio, mes - 1, dia);
+// Formatea un objeto Date o string a 'YYYY-MM-DD' sin desfases de zona horaria
+const formatearFechaISO = (valor) => {
+  if (!valor) return null;
+  if (typeof valor === 'string') return valor.slice(0, 10);
+  const anio = valor.getFullYear();
+  const mes = String(valor.getMonth() + 1).padStart(2, '0');
+  const dia = String(valor.getDate()).padStart(2, '0');
+  return `${anio}-${mes}-${dia}`;
 };
 
-// Verifica si una fecha cae en Semana Santa, Semana Morazánica (1-7 oct) o Navidad (20-31 dic)
-const esTemporadaAlta = (fecha) => {
-  const f = new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate());
-  const anio = f.getFullYear();
-  const mes = f.getMonth() + 1;
-  const dia = f.getDate();
+// Calcula la edad exacta del huésped a la fecha de entrada y devuelve su descuento legal (Honduras)
+const calcularDescuentoPorEdad = (fechaNacimiento, fechaReferencia = new Date()) => {
+  if (!fechaNacimiento) {
+    return { edad: null, categoria: 'General', porcentaje: 0 };
+  }
 
-  // 1. Semana Morazánica (primera semana de octubre)
-  if (mes === 10 && dia >= 1 && dia <= 7) return true;
+  const nacStr = formatearFechaISO(fechaNacimiento);
+  const [anioNac, mesNac, diaNac] = nacStr.split('-').map(Number);
 
-  // 2. Semana de Navidad y Fin de Año
-  if (mes === 12 && dia >= 20 && dia <= 31) return true;
+  let edad = fechaReferencia.getFullYear() - anioNac;
+  const mesActual = fechaReferencia.getMonth() + 1;
+  const diaActual = fechaReferencia.getDate();
 
-  // 3. Semana Santa (Domingo de Ramos a Domingo de Resurrección)
-  const pascua = obtenerDomingoPascua(anio);
-  const inicioSemanaSanta = new Date(pascua);
-  inicioSemanaSanta.setDate(pascua.getDate() - 7);
+  if (mesActual < mesNac || (mesActual === mesNac && diaActual < diaNac)) {
+    edad--;
+  }
 
-  return f >= inicioSemanaSanta && f <= pascua;
+  if (edad >= 80) {
+    return { edad, categoria: 'Cuarta Edad', porcentaje: 35 };
+  }
+  if (edad >= 60) {
+    return { edad, categoria: 'Tercera Edad', porcentaje: 25 };
+  }
+  return { edad, categoria: 'General', porcentaje: 0 };
+};
+
+// Verifica si una fecha cae dentro de alguno de los rangos activos de Temporadas_Alta
+const esTemporadaAlta = (fechaNoche, temporadasActivas) => {
+  const fechaStr = formatearFechaISO(fechaNoche);
+  return temporadasActivas.some((t) => {
+    const inicio = formatearFechaISO(t.Fecha_Inicio);
+    const fin = formatearFechaISO(t.Fecha_Fin);
+    return fechaStr >= inicio && fechaStr <= fin;
+  });
 };
 
 // Determina el porcentaje de impuesto según el servicio/categoría (18% alcohol, 15% general)
@@ -58,7 +64,7 @@ const obtenerPorcentajeImpuestoConsumo = (nombreCategoria = '', nombreServicio =
 };
 
 // Construye el cálculo completo de la estancia (sirve tanto para previsualizar como para emitir)
-const calcularLiquidacionEstancia = async (db, idEstancia, porcentajeDescuentoAloj = 0) => {
+const calcularLiquidacionEstancia = async (db, idEstancia, porcentajeDescuentoManual = null) => {
   const [estancias] = await db.query(
     'SELECT * FROM v_estancias_detalle WHERE ID_Estancia = ?',
     [idEstancia]
@@ -70,16 +76,21 @@ const calcularLiquidacionEstancia = async (db, idEstancia, porcentajeDescuentoAl
   const fechaInicio = new Date(estancia.Fecha_Entrada);
   const fechaFin = estancia.Fecha_Salida ? new Date(estancia.Fecha_Salida) : new Date();
 
+  // Consultar temporadas altas activas en la base de datos
+  const [temporadasActivas] = await db.query(
+    'SELECT Fecha_Inicio, Fecha_Fin FROM Temporadas_Alta WHERE Estado = 1'
+  );
+
   const msPorDia = 1000 * 60 * 60 * 24;
   const nochesCalculadas = Math.max(1, Math.ceil((fechaFin - fechaInicio) / msPorDia));
 
-  // Sumar tarifa noche a noche evaluando temporada alta
+  // Sumar tarifa noche a noche evaluando temporada alta desde la tabla
   let subtotalAlojamiento = 0;
   let nochesAlta = 0;
   for (let i = 0; i < nochesCalculadas; i++) {
     const fechaNoche = new Date(fechaInicio);
     fechaNoche.setDate(fechaInicio.getDate() + i);
-    if (esTemporadaAlta(fechaNoche)) {
+    if (esTemporadaAlta(fechaNoche, temporadasActivas)) {
       subtotalAlojamiento += Number(estancia.Tarifa_Temporada_Alta);
       nochesAlta++;
     } else {
@@ -87,9 +98,14 @@ const calcularLiquidacionEstancia = async (db, idEstancia, porcentajeDescuentoAl
     }
   }
 
+  // Calcular descuento automático por tercera/cuarta edad (salvo que se envíe uno manual)
+  const infoEdad = calcularDescuentoPorEdad(estancia.FechaNacimiento, fechaInicio);
+  const porcentajeDescuentoAplicado =
+    porcentajeDescuentoManual !== null ? Number(porcentajeDescuentoManual) : infoEdad.porcentaje;
+
   subtotalAlojamiento = +subtotalAlojamiento.toFixed(2);
   const precioPromedioNoche = +(subtotalAlojamiento / nochesCalculadas).toFixed(2);
-  const descuentoAloj = +(subtotalAlojamiento * (Number(porcentajeDescuentoAloj) / 100)).toFixed(2);
+  const descuentoAloj = +(subtotalAlojamiento * (porcentajeDescuentoAplicado / 100)).toFixed(2);
   const netoAlojamiento = +(subtotalAlojamiento - descuentoAloj).toFixed(2);
   const isvAlojamiento = +(netoAlojamiento * 0.15).toFixed(2);
   const impuestoTurismo = +(netoAlojamiento * 0.04).toFixed(2);
@@ -166,6 +182,11 @@ const calcularLiquidacionEstancia = async (db, idEstancia, porcentajeDescuentoAl
 
   return {
     estancia,
+    descuento_edad: {
+      edad: infoEdad.edad,
+      categoria: infoEdad.categoria,
+      porcentaje_aplicado: porcentajeDescuentoAplicado
+    },
     resumen: {
       Subtotal: subtotalGeneral,
       Descuentos: descuentosGeneral,
@@ -185,9 +206,16 @@ const calcularLiquidacionEstancia = async (db, idEstancia, porcentajeDescuentoAl
 const obtenerEstadoCuenta = async (req, res) => {
   try {
     const { idEstancia } = req.params;
-    const descuento = Number(req.query.descuento || 0);
+    const descuentoManual =
+      req.query.descuento !== undefined && req.query.descuento !== ''
+        ? Number(req.query.descuento)
+        : null;
 
-    const liquidacion = await calcularLiquidacionEstancia(pool, idEstancia, descuento);
+    if (descuentoManual !== null && (Number.isNaN(descuentoManual) || descuentoManual < 0 || descuentoManual > 100)) {
+      return res.status(400).json({ ok: false, mensaje: 'El porcentaje de descuento debe estar entre 0 y 100' });
+    }
+
+    const liquidacion = await calcularLiquidacionEstancia(pool, idEstancia, descuentoManual);
     if (!liquidacion) {
       return res.status(404).json({ ok: false, mensaje: 'Estancia no encontrada' });
     }
@@ -201,9 +229,7 @@ const obtenerEstadoCuenta = async (req, res) => {
 // Historial de facturas emitidas
 const obtenerFacturas = async (req, res) => {
   try {
-    const query = 'SELECT * FROM v_facturas_emitidas ORDER BY ID_Factura DESC';
-
-    const [facturas] = await pool.query(query);
+    const [facturas] = await pool.query('SELECT * FROM v_facturas_emitidas ORDER BY ID_Factura DESC');
     res.json({ ok: true, datos: facturas });
   } catch (error) {
     res.status(500).json({ ok: false, mensaje: 'Error al obtener facturas', error: error.message });
@@ -246,7 +272,7 @@ const obtenerFacturaById = async (req, res) => {
   }
 };
 
-// Emite factura SAR, cierra estancia, finaliza reserva y marca habitación Sucia
+// Emite factura SAR, cierra estancia, finaliza reserva (si ya no quedan habitaciones pendientes) y marca habitación Sucia
 const emitirFactura = async (req, res) => {
   const { ID_Estancia, RTN, Porcentaje_Descuento } = req.body;
 
@@ -254,8 +280,12 @@ const emitirFactura = async (req, res) => {
     return res.status(400).json({ ok: false, mensaje: 'El ID_Estancia es obligatorio' });
   }
 
-  const descPct = Number(Porcentaje_Descuento || 0);
-  if (descPct < 0 || descPct > 100) {
+  const descuentoManual =
+    Porcentaje_Descuento !== undefined && Porcentaje_Descuento !== null && Porcentaje_Descuento !== ''
+      ? Number(Porcentaje_Descuento)
+      : null;
+
+  if (descuentoManual !== null && (Number.isNaN(descuentoManual) || descuentoManual < 0 || descuentoManual > 100)) {
     return res.status(400).json({ ok: false, mensaje: 'El porcentaje de descuento debe estar entre 0 y 100' });
   }
 
@@ -274,7 +304,7 @@ const emitirFactura = async (req, res) => {
       return res.status(400).json({ ok: false, mensaje: 'Esta estancia ya tiene una factura emitida' });
     }
 
-    const liquidacion = await calcularLiquidacionEstancia(connection, ID_Estancia, descPct);
+    const liquidacion = await calcularLiquidacionEstancia(connection, ID_Estancia, descuentoManual);
     if (!liquidacion) {
       await connection.rollback();
       return res.status(404).json({ ok: false, mensaje: 'Estancia no encontrada' });
@@ -296,8 +326,8 @@ const emitirFactura = async (req, res) => {
     }
 
     const sar = rangosSAR[0];
-    const hoy = new Date().toISOString().slice(0, 10);
-    if (hoy > new Date(sar.Fecha_Limite_Emision).toISOString().slice(0, 10)) {
+    const hoy = formatearFechaISO(new Date());
+    if (hoy > formatearFechaISO(sar.Fecha_Limite_Emision)) {
       await connection.rollback();
       return res.status(400).json({ ok: false, mensaje: 'El CAI autorizado ha superado su fecha límite de emisión' });
     }
@@ -311,7 +341,7 @@ const emitirFactura = async (req, res) => {
     const numeroFactura = `${sar.Prefijo}${String(siguienteCorrelativo).padStart(8, '0')}`;
 
     // 3. Insertar Factura Fiscal
-    const { resumen, lineasDetalle, idsConsumos, estancia } = liquidacion;
+    const { resumen, lineasDetalle, idsConsumos, estancia, descuento_edad } = liquidacion;
     const rtnLimpio = RTN && RTN.trim() !== '' ? RTN.trim() : null;
 
     const [resFactura] = await connection.query(
@@ -383,7 +413,7 @@ const emitirFactura = async (req, res) => {
       [ID_Estancia]
     );
 
-    // Habitaciones de la reservacion que siguen ocupadas o que todavia no hacen check-in
+    // Habitaciones de la reservación que siguen ocupadas o que todavía no hacen check-in
     const [pendientes] = await connection.query(
       `SELECT d.ID_Habitacion
        FROM Detalle_Reservacion d
@@ -415,6 +445,7 @@ const emitirFactura = async (req, res) => {
         id_factura: idFactura,
         numero_factura: numeroFactura,
         cai: sar.Codigo_CAI,
+        descuento_edad,
         ...resumen
       }
     });
@@ -426,7 +457,7 @@ const emitirFactura = async (req, res) => {
   }
 };
 
-//  Elimina factura y sus detalles si aún no tiene pagos asociados
+// Elimina factura y sus detalles si aún no tiene pagos asociados
 const eliminarFactura = async (req, res) => {
   const { id } = req.params;
   const connection = await pool.getConnection();
