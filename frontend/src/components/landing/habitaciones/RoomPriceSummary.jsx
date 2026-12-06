@@ -2,12 +2,7 @@ import React from 'react'
 import { CButton } from '@coreui/react'
 import CIcon from '@coreui/icons-react'
 import { cilCart } from '@coreui/icons'
-
-const moneda = (valor) =>
-  new Intl.NumberFormat('es-HN', {
-    style: 'currency',
-    currency: 'HNL',
-  }).format(valor)
+import { formatearMoneda } from '../../../utils/formatos'
 
 const RoomPriceSummary = ({
   precioNoche = 0,
@@ -38,7 +33,7 @@ const RoomPriceSummary = ({
     <div className="room-price-summary">
 
       <div className="room-price-heading">
-        <h2>{moneda(precioNoche)}</h2>
+        <h2>{formatearMoneda(precioNoche)}</h2>
         <span>Por noche</span>
       </div>
 
@@ -62,7 +57,7 @@ const RoomPriceSummary = ({
           }`}
         >
           <span>{concepto.nombre}</span>
-          <span>{moneda(concepto.valor)}</span>
+          <span>{formatearMoneda(concepto.valor)}</span>
         </div>
       ))}
 
@@ -70,7 +65,7 @@ const RoomPriceSummary = ({
 
       <div className="room-price-total">
         <strong>Total estimado</strong>
-        <strong>{moneda(total)}</strong>
+        <strong>{formatearMoneda(total)}</strong>
       </div>
 
       {onAddToCart && (

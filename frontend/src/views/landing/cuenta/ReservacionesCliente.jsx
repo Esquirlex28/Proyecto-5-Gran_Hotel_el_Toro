@@ -5,7 +5,7 @@ import ReservationStatus from '../../../components/hotel/reservaciones/Reservati
 
 import { getReservacionesHuesped } from '../../../service/api'
 
-import { formatearFecha, formatearMoneda } from './formatos'
+import { formatearFecha, formatearMoneda } from '../../../utils/formatos'
 
 // COLUMNAS DE LA TABLA
 

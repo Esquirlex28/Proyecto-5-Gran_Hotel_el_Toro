@@ -2,12 +2,7 @@ import React from 'react'
 import HotelCard from '../HotelCard'
 import HotelBadge from '../HotelBadge'
 import HotelButton from '../HotelButton'
-
-const moneda = (valor) =>
-  Number(valor || 0).toLocaleString('es-HN', {
-    style: 'currency',
-    currency: 'HNL',
-  })
+import { formatearMoneda } from '../../../utils/formatos'
 
 const ServiceConsumptionCard = ({
   consumo,
@@ -34,10 +29,10 @@ const ServiceConsumptionCard = ({
         <p>Cantidad: {consumo.cantidad}</p>
 
         <p>
-          Precio unitario: {moneda(consumo.precioUnitario)}
+          Precio unitario: {formatearMoneda(consumo.precioUnitario)}
         </p>
 
-        <h5>Total: {moneda(consumo.total)}</h5>
+        <h5>Total: {formatearMoneda(consumo.total)}</h5>
       </div>
 
       <div className="d-flex flex-wrap gap-2">

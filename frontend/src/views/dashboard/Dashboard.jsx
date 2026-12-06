@@ -30,9 +30,7 @@ import {
 } from '../../components/hotel'
 
 import { getOcupacionMensual, getIngresosMensuales, getHabitacionesEstado } from '../../service/api'
-
-const formatearPrecio = (precio) =>
-  new Intl.NumberFormat('es-HN', { style: 'currency', currency: 'HNL' }).format(Number(precio))
+import { formatearMoneda } from '../../utils/formatos'
 
 const nombreMes = (mes) =>
   new Date(`${mes}-01T00:00:00`).toLocaleDateString('es-HN', { month: 'long', year: 'numeric' })
@@ -186,12 +184,12 @@ const Dashboard = () => {
     {
       key: 'Ingreso_Hospedaje',
       label: 'Hospedaje',
-      render: (i) => formatearPrecio(i.Ingreso_Hospedaje),
+      render: (i) => formatearMoneda(i.Ingreso_Hospedaje),
     },
     {
       key: 'Ingreso_Servicios',
       label: 'Servicios',
-      render: (i) => formatearPrecio(i.Ingreso_Servicios),
+      render: (i) => formatearMoneda(i.Ingreso_Servicios),
     },
   ]
 
@@ -204,23 +202,23 @@ const Dashboard = () => {
     {
       key: 'Ingreso_Hospedaje',
       label: 'Hospedaje',
-      render: (i) => formatearPrecio(i.Ingreso_Hospedaje),
+      render: (i) => formatearMoneda(i.Ingreso_Hospedaje),
     },
     {
       key: 'Ingreso_Servicios',
       label: 'Servicios',
-      render: (i) => formatearPrecio(i.Ingreso_Servicios),
+      render: (i) => formatearMoneda(i.Ingreso_Servicios),
     },
-    { key: 'ISV', label: 'ISV', render: (i) => formatearPrecio(i.ISV) },
+    { key: 'ISV', label: 'ISV', render: (i) => formatearMoneda(i.ISV) },
     {
       key: 'Impuesto_Turismo',
       label: 'Turismo 4%',
-      render: (i) => formatearPrecio(i.Impuesto_Turismo),
+      render: (i) => formatearMoneda(i.Impuesto_Turismo),
     },
     {
       key: 'Total_Facturado',
       label: 'Total facturado',
-      render: (i) => formatearPrecio(i.Total_Facturado),
+      render: (i) => formatearMoneda(i.Total_Facturado),
     },
   ]
 
@@ -308,7 +306,7 @@ const Dashboard = () => {
               <CCol sm={6} lg={4}>
                 <HotelStatCard
                   title="Ingreso por hospedaje"
-                  value={ultimoMes ? formatearPrecio(ultimoMes.Ingreso_Hospedaje) : '—'}
+                  value={ultimoMes ? formatearMoneda(ultimoMes.Ingreso_Hospedaje) : '—'}
                   icon={cilBuilding}
                   color="success"
                   description={ultimoMes ? `${ultimoMes.Noches_Vendidas} noches vendidas` : ''}
@@ -318,7 +316,7 @@ const Dashboard = () => {
               <CCol sm={6} lg={4}>
                 <HotelStatCard
                   title="Ingreso por servicios"
-                  value={ultimoMes ? formatearPrecio(ultimoMes.Ingreso_Servicios) : '—'}
+                  value={ultimoMes ? formatearMoneda(ultimoMes.Ingreso_Servicios) : '—'}
                   icon={cilMoney}
                   color="warning"
                   description="Consumos complementarios facturados"

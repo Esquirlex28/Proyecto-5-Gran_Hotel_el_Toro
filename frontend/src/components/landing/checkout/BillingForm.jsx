@@ -4,7 +4,6 @@ import {
   CCol,
   CFormInput,
   CFormCheck,
-  CFormTextarea,
 } from '@coreui/react'
 
 import CIcon from '@coreui/icons-react'
@@ -58,7 +57,7 @@ const BillingForm = ({
             />
           </CCol>
 
-          <CCol md={6}>
+          <CCol xs={12}>
             <CFormInput
               id={`${id}-rtn`}
               name="rtn"
@@ -72,34 +71,6 @@ const BillingForm = ({
               feedbackInvalid={errors.rtn}
               disabled={disabled}
               placeholder="Número de RTN"
-            />
-          </CCol>
-
-          <CCol md={6}>
-            <CFormInput
-              id={`${id}-correoFactura`}
-              name="correoFactura"
-              label="Correo de facturación"
-              type="email"
-              value={values.correoFactura || ''}
-              onChange={onChange}
-              invalid={Boolean(errors.correoFactura)}
-              feedbackInvalid={errors.correoFactura}
-              disabled={disabled}
-            />
-          </CCol>
-
-          <CCol xs={12}>
-            <CFormTextarea
-              id={`${id}-direccion`}
-              name="direccion"
-              label="Dirección de facturación"
-              rows={3}
-              value={values.direccion || ''}
-              onChange={onChange}
-              invalid={Boolean(errors.direccion)}
-              feedbackInvalid={errors.direccion}
-              disabled={disabled}
             />
           </CCol>
 

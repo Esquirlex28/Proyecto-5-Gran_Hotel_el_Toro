@@ -4,12 +4,7 @@ import CIcon from '@coreui/icons-react'
 import { cilTrash } from '@coreui/icons'
 
 import { QuantitySelector } from '../servicios'
-
-const moneda = (valor) =>
-  new Intl.NumberFormat('es-HN', {
-    style: 'currency',
-    currency: 'HNL',
-  }).format(valor)
+import { formatearMoneda } from '../../../utils/formatos'
 
 const CartServiceItem = ({
   servicio = {},
@@ -60,7 +55,7 @@ const CartServiceItem = ({
         )}
 
         <div className="cart-service-price">
-          {moneda(precio)} por {unidad}
+          {formatearMoneda(precio)} por {unidad}
         </div>
 
         {onQuantityChange && (
@@ -94,7 +89,7 @@ const CartServiceItem = ({
 
         <div className="cart-item-subtotal">
           <span>Subtotal</span>
-          <strong>{moneda(subtotal)}</strong>
+          <strong>{formatearMoneda(subtotal)}</strong>
         </div>
 
       </div>

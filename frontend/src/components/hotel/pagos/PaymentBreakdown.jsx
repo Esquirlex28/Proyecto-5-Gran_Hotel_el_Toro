@@ -2,12 +2,7 @@ import React from 'react'
 import HotelCard from '../HotelCard'
 import HotelTable from '../HotelTable'
 import HotelButton from '../HotelButton'
-
-const moneda = (valor) =>
-  Number(valor || 0).toLocaleString('es-HN', {
-    style: 'currency',
-    currency: 'HNL',
-  })
+import { formatearMoneda } from '../../../utils/formatos'
 
 const PaymentBreakdown = ({
   pagos = [],
@@ -26,19 +21,19 @@ const PaymentBreakdown = ({
     {
       key: 'monto',
       label: 'Monto',
-      render: (item) => moneda(item.monto),
+      render: (item) => formatearMoneda(item.monto),
     },
     {
       key: 'recibido',
       label: 'Efectivo recibido',
       render: (item) =>
-        item.recibido == null ? '—' : moneda(item.recibido),
+        item.recibido == null ? '—' : formatearMoneda(item.recibido),
     },
     {
       key: 'cambio',
       label: 'Cambio',
       render: (item) =>
-        item.cambio == null ? '—' : moneda(item.cambio),
+        item.cambio == null ? '—' : formatearMoneda(item.cambio),
     },
     ...(onRemove
       ? [{
@@ -76,7 +71,7 @@ const PaymentBreakdown = ({
 
       <div className="d-flex justify-content-between mt-3">
         <strong>Total aplicado</strong>
-        <strong>{moneda(total)}</strong>
+        <strong>{formatearMoneda(total)}</strong>
       </div>
     </HotelCard>
   )

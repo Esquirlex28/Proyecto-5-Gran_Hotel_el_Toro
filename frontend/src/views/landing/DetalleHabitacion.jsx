@@ -12,10 +12,11 @@ import {
 } from '../../components/landing/habitaciones'
 import { HotelAlert, HotelLoader, HotelResultModal } from '../../components/hotel'
 
-import { getHabitaciones, getHabitacionesLibres } from '../../service/api'
+import { getHabitaciones, getHabitacionesLibres, getTemporadas } from '../../service/api'
 import {
   agregarAlCarrito,
   calcularTotales,
+  precioPorNoche,
   obtenerCarrito,
   obtenerGrupo,
   personasEnCarrito,
@@ -31,6 +32,7 @@ const DetalleHabitacion = () => {
 
   const [todas, setTodas] = useState([])
   const [libres, setLibres] = useState([])
+  const [temporadas, setTemporadas] = useState([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [resultado, setResultado] = useState(null)
@@ -42,7 +44,7 @@ const DetalleHabitacion = () => {
     habitacion: '',
   })
 
-  // OBTENER LAS HABITACIONES DEL TIPO
+  // OBTENER LAS HABITACIONES DEL TIPO Y LAS TEMPORADAS ALTAS
 
   useEffect(() => {
     const conFechas = grupo?.llegada && grupo?.salida && grupo.salida > grupo.llegada
@@ -50,14 +52,16 @@ const DetalleHabitacion = () => {
     Promise.all([
       getHabitaciones(),
       conFechas ? getHabitacionesLibres(grupo.llegada, grupo.salida, 1) : null,
+      getTemporadas(),
     ])
-      .then(([res, resLibres]) => {
+      .then(([res, resLibres, resTemporadas]) => {
         if (!res.ok) {
           setError(res.mensaje)
           return
         }
         setTodas(res.datos)
         if (resLibres?.ok) setLibres(resLibres.datos.map((h) => h.ID_Habitacion))
+        if (resTemporadas.ok) setTemporadas(resTemporadas.datos)
       })
       .catch(() => setError('No fue posible conectar con el servidor.'))
       .finally(() => setCargando(false))
@@ -112,9 +116,9 @@ const DetalleHabitacion = () => {
       ? (Date.parse(reserva.salida) - Date.parse(reserva.llegada)) / 86400000
       : 0
 
-  const { isv, turismo } = calcularTotales(
-    tipo ? [{ precioNoche: Number(tipo.Tarifa_Base), noches }] : [],
-  )
+  const precioNoche = tipo ? precioPorNoche(tipo, reserva.llegada, reserva.salida, temporadas) : 0
+
+  const { isv, turismo } = calcularTotales(tipo ? [{ precioNoche, noches }] : [])
 
   const agregar = () => {
     const primera = obtenerCarrito()[0]
@@ -137,7 +141,7 @@ const DetalleHabitacion = () => {
       salida: reserva.salida,
       huespedes: Number(reserva.huespedes),
       noches,
-      precioNoche: Number(tipo.Tarifa_Base),
+      precioNoche,
     })
 
     setResultado({
@@ -229,7 +233,7 @@ const DetalleHabitacion = () => {
                     />
 
                     <RoomPriceSummary
-                      precioNoche={Number(tipo.Tarifa_Base)}
+                      precioNoche={precioNoche}
                       noches={noches}
                       isv={isv}
                       turismo={turismo}

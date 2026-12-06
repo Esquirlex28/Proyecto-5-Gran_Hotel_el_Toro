@@ -21,9 +21,7 @@ import {
   getServiciosPrereservables,
 } from '../../service/api'
 import { agregarServicioCarrito } from '../../service/carrito'
-
-const formatearPrecio = (precio) =>
-  new Intl.NumberFormat('es-HN', { style: 'currency', currency: 'HNL' }).format(Number(precio))
+import { formatearMoneda } from '../../utils/formatos'
 
 const iconosCategoria = {
   Restaurante: cilRestaurant,
@@ -116,7 +114,7 @@ const LandingServices = () => {
                     {categoria.servicios.map((s) => (
                       <li key={s.ID_Servicio_Adicional}>
                         <span>{s.Nombre_servicio}</span>
-                        <strong>{formatearPrecio(s.Precio_Unitario)}</strong>
+                        <strong>{formatearMoneda(s.Precio_Unitario)}</strong>
 
                         {prereservables.includes(s.ID_Servicio_Adicional) && (
                           <CButton

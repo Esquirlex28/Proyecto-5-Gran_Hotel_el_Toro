@@ -109,6 +109,8 @@ SELECT
     r.Monto_Anticipo,
     CONCAT_WS(' ', hu.Primer_Nombre, hu.Segundo_Nombre, hu.Primer_Apellido, hu.Segundo_Apellido) AS Cliente,
     COALESCE(hu.DNI, hu.Pasaporte) AS Documento,
+    hu.FechaNacimiento,
+    hu.RTN,
     CASE WHEN e.Fecha_Salida IS NULL THEN 'En curso' ELSE 'Finalizada' END AS Estado_Estancia
 FROM Estancias e
     INNER JOIN Habitaciones h ON e.ID_Habitacion = h.ID_Habitacion
@@ -158,6 +160,7 @@ SELECT
     CONCAT_WS(' ', hu.Primer_Nombre, hu.Segundo_Nombre, hu.Primer_Apellido, hu.Segundo_Apellido) AS Cliente,
     COALESCE(hu.DNI, hu.Pasaporte) AS Documento,
     h.Numero_Habitacion,
+    r.Codigo_Reservacion,
     e.Fecha_Entrada,
     e.Fecha_Salida,
     f.Subtotal,
@@ -179,7 +182,8 @@ FROM Facturas_Fiscales f
     INNER JOIN Correlativos_SAR c ON f.ID_Correlativo_SAR = c.ID_Correlativo_SAR
     INNER JOIN Estancias e ON f.ID_Estancia = e.ID_Estancia
     INNER JOIN Huespedes hu ON e.ID_Huesped = hu.ID_Huesped
-    INNER JOIN Habitaciones h ON e.ID_Habitacion = h.ID_Habitacion;
+    INNER JOIN Habitaciones h ON e.ID_Habitacion = h.ID_Habitacion
+    INNER JOIN Reservaciones r ON e.ID_Reservacion = r.ID_Reservacion;
 
 
 -- Líneas de cada factura: alojamiento, impuesto turístico y consumos con su porcentaje de impuesto.

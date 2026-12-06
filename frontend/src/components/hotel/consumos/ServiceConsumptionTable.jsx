@@ -2,12 +2,7 @@ import React from 'react'
 import HotelTable from '../HotelTable'
 import HotelBadge from '../HotelBadge'
 import HotelButton from '../HotelButton'
-
-const moneda = (valor) =>
-  Number(valor || 0).toLocaleString('es-HN', {
-    style: 'currency',
-    currency: 'HNL',
-  })
+import { formatearMoneda } from '../../../utils/formatos'
 
 const ServiceConsumptionTable = ({
   consumos = [],
@@ -31,12 +26,12 @@ const ServiceConsumptionTable = ({
     {
       key: 'precioUnitario',
       label: 'Precio',
-      render: (item) => moneda(item.precioUnitario),
+      render: (item) => formatearMoneda(item.precioUnitario),
     },
     {
       key: 'total',
       label: 'Total',
-      render: (item) => moneda(item.total),
+      render: (item) => formatearMoneda(item.total),
     },
     {
       key: 'estado',

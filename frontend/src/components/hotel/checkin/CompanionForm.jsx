@@ -50,6 +50,13 @@ const CompanionForm = ({
       return
     }
 
+    const dni = datos.dni.trim()
+
+    if (dni && (dni.length !== 13 || isNaN(dni))) {
+      setError('La identidad debe tener 13 dígitos sin guiones.')
+      return
+    }
+
     const hoy = new Date()
     hoy.setHours(23, 59, 59, 999)
 
@@ -111,6 +118,7 @@ const CompanionForm = ({
             <HotelInput
               name={name}
               label={label}
+              maxLength={name === 'dni' ? 13 : undefined}
               value={datos[name]}
               onChange={cambiar}
             />

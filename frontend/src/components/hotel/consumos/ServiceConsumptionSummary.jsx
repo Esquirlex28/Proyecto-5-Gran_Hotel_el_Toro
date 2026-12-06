@@ -1,11 +1,6 @@
 import React from 'react'
 import HotelCard from '../HotelCard'
-
-const moneda = (valor) =>
-  Number(valor || 0).toLocaleString('es-HN', {
-    style: 'currency',
-    currency: 'HNL',
-  })
+import { formatearMoneda } from '../../../utils/formatos'
 
 const ServiceConsumptionSummary = ({
   consumos = [],
@@ -38,19 +33,19 @@ const ServiceConsumptionSummary = ({
 
       <div className="d-flex justify-content-between mb-2">
         <span>Total pendiente</span>
-        <strong>{moneda(sumar(pendientes))}</strong>
+        <strong>{formatearMoneda(sumar(pendientes))}</strong>
       </div>
 
       <div className="d-flex justify-content-between mb-2">
         <span>Total facturado</span>
-        <strong>{moneda(sumar(facturados))}</strong>
+        <strong>{formatearMoneda(sumar(facturados))}</strong>
       </div>
 
       <hr />
 
       <div className="d-flex justify-content-between">
         <strong>Total consumido</strong>
-        <strong>{moneda(sumar(consumos))}</strong>
+        <strong>{formatearMoneda(sumar(consumos))}</strong>
       </div>
     </HotelCard>
   )

@@ -17,13 +17,9 @@ import {
 } from '../../components/hotel'
 
 import { getFacturas } from '../../service/api'
+import { formatearFecha, formatearMoneda } from '../../utils/formatos'
 
 const FACTURAS_POR_PAGINA = 10
-
-const formatearFecha = (fecha) => (fecha ? String(fecha).split('T')[0] : '—')
-
-const formatearMoneda = (monto) =>
-  Number(monto || 0).toLocaleString('es-HN', { style: 'currency', currency: 'HNL' })
 
 const calcularPendiente = (f) => Number(f.Saldo_Pagar) - Number(f.Total_Pagado)
 

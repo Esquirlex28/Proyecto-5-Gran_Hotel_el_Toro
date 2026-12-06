@@ -1,12 +1,7 @@
 import React from 'react'
 import HotelCard from '../HotelCard'
 import HotelBadge from '../HotelBadge'
-
-const moneda = (valor) =>
-  Number(valor || 0).toLocaleString('es-HN', {
-    style: 'currency',
-    currency: 'HNL',
-  })
+import { formatearMoneda } from '../../../utils/formatos'
 
 export const calcularSaldo = ({
   subtotal = 0,
@@ -61,7 +56,7 @@ const CheckOutBalance = ({
           className="d-flex justify-content-between mb-2"
         >
           <span>{label}</span>
-          <strong>{moneda(valor)}</strong>
+          <strong>{formatearMoneda(valor)}</strong>
         </div>
       ))}
 
@@ -73,7 +68,7 @@ const CheckOutBalance = ({
         </strong>
 
         <h5 className="mb-0">
-          {moneda(Math.abs(saldo))}
+          {formatearMoneda(Math.abs(saldo))}
         </h5>
       </div>
 

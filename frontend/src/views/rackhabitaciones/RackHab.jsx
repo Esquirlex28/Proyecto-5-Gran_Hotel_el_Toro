@@ -23,8 +23,7 @@ import {
   HotelResultModal,
 } from '../../components/hotel'
 import { colorRack } from '../../components/hotel/HotelRackCard'
-
-const formatearFecha = (fecha) => (fecha ? new Date(fecha).toLocaleDateString('es-HN') : '')
+import { formatearFecha, formatearFechaHora } from '../../utils/formatos'
 
 const RackHabitaciones = () => {
   const navigate = useNavigate()
@@ -347,7 +346,7 @@ const RackHabitaciones = () => {
               <strong>Personas:</strong> {seleccionada.Personas}
             </div>
             <div>
-              <strong>Entrada:</strong> {formatearFecha(seleccionada.Fecha_Entrada)}
+              <strong>Entrada:</strong> {formatearFechaHora(seleccionada.Fecha_Entrada)}
             </div>
             <div>
               <strong>Salida esperada:</strong> {formatearFecha(seleccionada.Fecha_Salida_Esperada)}

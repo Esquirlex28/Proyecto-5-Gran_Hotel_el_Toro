@@ -1,16 +1,14 @@
 import React, { useId } from 'react'
-import { CFormCheck, CButton } from '@coreui/react'
+import { CFormCheck, CButton, CBadge } from '@coreui/react'
 import CIcon from '@coreui/icons-react'
-import { cilCreditCard, cilArrowRight } from '@coreui/icons'
-
-const moneda = (valor) =>
-  new Intl.NumberFormat('es-HN', {
-    style: 'currency',
-    currency: 'HNL',
-  }).format(valor)
+import { cilCreditCard, cilArrowRight, cilTag } from '@coreui/icons'
+import { formatearMoneda } from '../../../utils/formatos'
 
 const PaymentSummary = ({
   total = 0,
+  descuento = 0,
+  aplicaDescuento = null,
+  detalleDescuento = '',
   porcentajeAnticipo = 0,
   permitirAnticipo = false,
   modalidad = 'completo',
@@ -26,16 +24,19 @@ const PaymentSummary = ({
     porcentajeAnticipo > 0 &&
     porcentajeAnticipo < 100
 
+  // TOTAL YA CON EL DESCUENTO APLICADO
+  const totalFinal = Math.max(Math.round((total - descuento) * 100) / 100, 0)
+
   const anticipo =
-    Math.round(total * porcentajeAnticipo) / 100
+    Math.round(totalFinal * porcentajeAnticipo) / 100
 
   const esAnticipo =
     anticipoDisponible && modalidad === 'anticipo'
 
-  const importePagar = esAnticipo ? anticipo : total
+  const importePagar = esAnticipo ? anticipo : totalFinal
 
   const saldoPendiente =
-    Math.round((total - importePagar) * 100) / 100
+    Math.round((totalFinal - importePagar) * 100) / 100
 
   return (
     <div className="checkout-payment-summary">
@@ -61,7 +62,7 @@ const PaymentSummary = ({
           disabled={disabled || loading || !onChange}
         />
 
-        <strong>{moneda(total)}</strong>
+        <strong>{formatearMoneda(totalFinal)}</strong>
 
       </div>
 
@@ -78,8 +79,26 @@ const PaymentSummary = ({
             disabled={disabled || loading || !onChange}
           />
 
-          <strong>{moneda(anticipo)}</strong>
+          <strong>{formatearMoneda(anticipo)}</strong>
 
+        </div>
+      )}
+
+      {/* DESCUENTO DE LEY: se calcula solo, el cliente no ingresa nada */}
+
+      {aplicaDescuento !== null && (
+        <div className="payment-option mt-3">
+          <span>
+            <CIcon icon={cilTag} className="me-1" />
+            Descuento de ley (tercera edad)
+            {detalleDescuento && (
+              <small className="d-block text-body-secondary">{detalleDescuento}</small>
+            )}
+          </span>
+
+          <CBadge color={aplicaDescuento ? 'success' : 'secondary'}>
+            {aplicaDescuento ? 'Aplica: Sí' : 'Aplica: No'}
+          </CBadge>
         </div>
       )}
 
@@ -87,19 +106,26 @@ const PaymentSummary = ({
 
         <div className="payment-summary-row">
           <span>Total de la estancia</span>
-          <strong>{moneda(total)}</strong>
+          <strong>{formatearMoneda(total)}</strong>
         </div>
+
+        {descuento > 0 && (
+          <div className="payment-summary-row">
+            <span>Descuento</span>
+            <strong className="text-success">-{formatearMoneda(descuento)}</strong>
+          </div>
+        )}
 
         <div className="payment-summary-row">
           <span>Saldo pendiente</span>
-          <strong>{moneda(saldoPendiente)}</strong>
+          <strong>{formatearMoneda(saldoPendiente)}</strong>
         </div>
 
         <hr />
 
         <div className="payment-summary-amount">
           <span>Pago ahora</span>
-          <strong>{moneda(importePagar)}</strong>
+          <strong>{formatearMoneda(importePagar)}</strong>
         </div>
 
       </div>
@@ -112,8 +138,8 @@ const PaymentSummary = ({
           disabled={
             disabled ||
             loading ||
-            !Number.isFinite(total) ||
-            total <= 0
+            !Number.isFinite(totalFinal) ||
+            totalFinal <= 0
           }
           onClick={() =>
             onPay({

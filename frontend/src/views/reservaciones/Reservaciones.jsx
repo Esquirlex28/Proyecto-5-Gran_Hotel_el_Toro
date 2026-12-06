@@ -21,13 +21,9 @@ import { HotelCalendar } from '../../components/hotel/reservaciones'
 import ReservationStatus from '../../components/hotel/reservaciones/ReservationStatus'
 
 import { getReservaciones, patchCancelarReservacion } from '../../service/api'
+import { formatearFecha, formatearMoneda } from '../../utils/formatos'
 
 const RESERVACIONES_POR_PAGINA = 10
-
-const formatearFecha = (fecha) => String(fecha).slice(0, 10).split('-').reverse().join('/')
-
-const formatearPrecio = (precio) =>
-  new Intl.NumberFormat('es-HN', { style: 'currency', currency: 'HNL' }).format(Number(precio))
 
 const Reservaciones = () => {
   const navigate = useNavigate()
@@ -169,7 +165,7 @@ const Reservaciones = () => {
     {
       key: 'Monto_Anticipo',
       label: 'Anticipo',
-      render: (r) => formatearPrecio(r.Monto_Anticipo),
+      render: (r) => formatearMoneda(r.Monto_Anticipo),
     },
     {
       key: 'Estado',

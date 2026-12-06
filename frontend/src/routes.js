@@ -24,6 +24,8 @@ const FormEstadoHabitacion = React.lazy(
 )
 const Comodidades = React.lazy(() => import('./views/comodidades/Comodidades'))
 const FormComodidad = React.lazy(() => import('./views/comodidades/FormComodidad'))
+const Temporadas = React.lazy(() => import('./views/temporadas/Temporadas'))
+const FormTemporada = React.lazy(() => import('./views/temporadas/FormTemporada'))
 const CorrelativosSar = React.lazy(() => import('./views/correlativosSar/CorrelativosSar'))
 const FormCorrelativoSar = React.lazy(() => import('./views/correlativosSar/FormCorrelativoSar'))
 const Reservaciones = React.lazy(() => import('./views/reservaciones/Reservaciones'))
@@ -111,6 +113,11 @@ const routes = [
   { path: '/panel/comodidades', exact: true, name: 'Comodidades', element: Comodidades },
   { path: '/panel/comodidades/form', name: 'Formulario', element: FormComodidad },
   { path: '/panel/comodidades/:id/editar', name: 'Editar', element: FormComodidad },
+
+  // Temporadas altas
+  { path: '/panel/temporadas', exact: true, name: 'Temporadas Altas', element: Temporadas },
+  { path: '/panel/temporadas/form', name: 'Formulario', element: FormTemporada },
+  { path: '/panel/temporadas/:id/editar', name: 'Editar', element: FormTemporada },
 
   // Paises
   { path: '/panel/paises', exact: true, name: 'Paises', element: Paises },

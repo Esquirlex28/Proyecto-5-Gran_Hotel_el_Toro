@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { CRow, CCol } from '@coreui/react'
 
-import { cilArrowLeft, cilTrash, cilDescription, cilMoney } from '@coreui/icons'
+import { cilArrowLeft, cilTrash, cilDescription, cilMoney, cilPrint } from '@coreui/icons'
 
 import { getFactura, deleteFactura } from '../../service/api'
 
@@ -17,8 +17,14 @@ import {
 
 import { InvoicePreview } from '../../components/hotel/facturacion'
 import { PaymentBalance, PaymentBreakdown } from '../../components/hotel/pagos'
+import { formatearFecha } from '../../utils/formatos'
 
-const formatearFecha = (fecha) => (fecha ? String(fecha).split('T')[0] : '—')
+// DATOS DEL HOTEL PARA EL ENCABEZADO DE LA FACTURA (no estan guardados en la base de datos)
+const HOTEL = {
+  nombre: 'Gran Hotel El Toro',
+  direccion: 'Roatán, Islas de la Bahía, Honduras',
+  rtn: '08019999000000',
+}
 
 const DetalleFactura = () => {
   const { id } = useParams()
@@ -125,6 +131,7 @@ const DetalleFactura = () => {
     rtn: factura.RTN || 'Consumidor final',
     documento: factura.Documento,
     habitacion: `#${factura.Numero_Habitacion}`,
+    reservacion: factura.Codigo_Reservacion,
   }
 
   const detalles = factura.detalles.map((d) => ({
@@ -152,17 +159,33 @@ const DetalleFactura = () => {
     total: factura.Total,
   }
 
-  const pagos = factura.pagos.map((p) => ({
-    id: p.ID_Detalle_Pago,
-    metodo: p.Nombre_Metodo,
-    referencia: p.Numero_Referencia || p.Codigo_Autorizacion,
-    monto: p.Monto_Pagado,
-    recibido: p.Monto_Recibido,
-    cambio: p.Cambio_Devuelto,
-  }))
+  // PAGOS: el anticipo de la reservacion (pagado en la landing) mas los pagos de la factura
 
-  const totalPagado =
-    pagos.reduce((suma, p) => suma + Number(p.monto), 0) + Number(factura.Monto_Anticipo)
+  const anticipo =
+    Number(factura.Monto_Anticipo) > 0
+      ? [
+          {
+            id: 'anticipo',
+            metodo: 'Anticipo de la reservación',
+            referencia: factura.Codigo_Reservacion,
+            monto: factura.Monto_Anticipo,
+          },
+        ]
+      : []
+
+  const pagos = [
+    ...anticipo,
+    ...factura.pagos.map((p) => ({
+      id: p.ID_Detalle_Pago,
+      metodo: p.Nombre_Metodo,
+      referencia: p.Numero_Referencia || p.Codigo_Autorizacion,
+      monto: p.Monto_Pagado,
+      recibido: p.Monto_Recibido,
+      cambio: p.Cambio_Devuelto,
+    })),
+  ]
+
+  const totalPagado = pagos.reduce((suma, p) => suma + Number(p.monto), 0)
 
   return (
     <>
@@ -175,6 +198,10 @@ const DetalleFactura = () => {
         actions={
           <div className="d-flex flex-wrap gap-2">
             {botonVolver}
+
+            <HotelButton color="secondary" icon={cilPrint} onClick={() => window.print()}>
+              Imprimir
+            </HotelButton>
 
             {Math.round(totalPagado * 100) < Math.round(Number(factura.Total) * 100) && (
               <HotelButton
@@ -203,6 +230,7 @@ const DetalleFactura = () => {
 
         <CCol lg={8}>
           <InvoicePreview
+            empresa={HOTEL}
             factura={datosFactura}
             cliente={cliente}
             detalles={detalles}
