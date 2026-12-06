@@ -1,0 +1,84 @@
+
+.hotel-discount-price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+
+  .discount-price-season {
+    color: #87652e;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .discount-price-label {
+    color: var(--cui-secondary-color);
+    font-size: 13px;
+  }
+
+  .discount-price-header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .discount-price-old {
+    color: var(--cui-secondary-color);
+    font-size: 15px;
+    font-weight: 400;
+    text-decoration: line-through;
+  }
+
+  .discount-price-badge {
+    background: #b42318;
+    color: #ffffff;
+    padding: 4px 8px;
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .discount-price-current {
+    color: #102a43;
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  .discount-price-saving {
+    color: #198754;
+    font-size: 13px;
+    font-weight: 500;
+  }
+}
+
+[data-coreui-theme='dark'] {
+  .hotel-discount-price {
+    .discount-price-season,
+    .discount-price-current {
+      color: #e5c78e;
+    }
+
+    .discount-price-old {
+      color: #aeb7c2;
+    }
+
+    .discount-price-saving {
+      color: #75d6a0;
+    }
+  }
+}
+
+@media (max-width: 576px) {
+  .hotel-discount-price {
+    .discount-price-current {
+      font-size: 22px;
+    }
+
+    .discount-price-old {
+      font-size: 13px;
+    }
+  }
+}
