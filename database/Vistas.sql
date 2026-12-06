@@ -109,6 +109,7 @@ SELECT
     r.Monto_Anticipo,
     CONCAT_WS(' ', hu.Primer_Nombre, hu.Segundo_Nombre, hu.Primer_Apellido, hu.Segundo_Apellido) AS Cliente,
     COALESCE(hu.DNI, hu.Pasaporte) AS Documento,
+    hu.FechaNacimiento,
     CASE WHEN e.Fecha_Salida IS NULL THEN 'En curso' ELSE 'Finalizada' END AS Estado_Estancia
 FROM Estancias e
     INNER JOIN Habitaciones h ON e.ID_Habitacion = h.ID_Habitacion
