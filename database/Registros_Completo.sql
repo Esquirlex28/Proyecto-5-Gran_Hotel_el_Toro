@@ -134,37 +134,37 @@ INSERT INTO Paises (Nombre_Pais, Nacionalidad, Estado) VALUES
 ('Brasil','Brasileña',1),('Francia','Francesa',1),('Italia','Italiana',1),('Reino Unido','Británica',1),
 ('Japón','Japonesa',1),('República Dominicana','Dominicana',1),('Argentina','Argentina',1),('Chile','Chilena',1);
 
-INSERT INTO Huespedes (ID_Pais, DNI, Pasaporte, Primer_Nombre, Segundo_Nombre, Primer_Apellido, Segundo_Apellido, Telefono, Correo, FechaNacimiento, Sexo) VALUES
-(1,'0801198512345',NULL,'Juan','Carlos','Pérez','López','+504 9876-5432','juan.perez@correo.com','1985-03-12',1),
-(1,'0501199023456',NULL,'María','José','Hernández','Flores','+504 9765-4321','maria.hernandez@correo.com','1990-07-25',2),
-(1,'0101198834567',NULL,'Carlos','Eduardo','Mejía','Castillo','+504 9654-3210','carlos.mejia@correo.com','1988-11-02',1),
-(1,'0301199245678',NULL,'Ana','Lucía','Reyes','Ortega','+504 9543-2109','ana.reyes@correo.com','1992-05-18',2),
-(1,'0801198211223',NULL,'Jorge','Alberto','Cruz','Valle','+504 9433-1001','jorge.cruz@correo.com','1982-02-14',1),
-(1,'0501198744556',NULL,'Patricia','Elena','Sánchez','Rivas','+504 9433-1002','patricia.sanchez@correo.com','1987-06-03',2),
-(1,'0301199366778',NULL,'Marvin','Josué','Ávila','Cortés','+504 9433-1003','marvin.avila@correo.com','1993-10-22',1),
-(1,'0101199588990',NULL,'Gloria','Estela','Bustillo','Paz','+504 9433-1004','gloria.bustillo@correo.com','1995-01-19',2),
-(1,'0801198100112',NULL,'Héctor','Manuel','Rodríguez','Alvarado','+504 9433-1005','hector.rodriguez@correo.com','1981-08-08',1),
-(1,'0801199912340',NULL,'Daniela','Sofía','Matamoros','Rivera','+504 9433-1006','daniela.matamoros@correo.com','1999-04-11',2),
-(1,'1801197845671',NULL,'Roberto','Andrés','Zúniga','Lagos','+504 9433-1007','roberto.zuniga@correo.com','1978-09-30',1),
-(1,'0801199623459',NULL,'Karla','Michelle','Fiallos','Banegas','+504 9433-1008','karla.fiallos@correo.com','1996-12-05',2),
-(2,NULL,'G12345678','Luis','Fernando','Morales','Gómez','+502 5512-3456','luis.morales@correo.com','1980-01-30',1),
-(3,NULL,'S23456789','Rosa','Elena','Martínez','Cruz','+503 7012-3456','rosa.martinez@correo.com','1987-09-09',2),
-(5,NULL,'C45678901','Sofía','Alejandra','Vargas','Rojas','+506 8312-3456','sofia.vargas@correo.com','1995-04-04',2),
-(6,NULL,'P56789012','Ricardo','Andrés','Castro','Mendoza','+507 6612-3456','ricardo.castro@correo.com','1983-08-15',1),
-(7,NULL,'M67890123','Valentina','Guadalupe','Torres','Núñez','+52 55 1234 5678','valentina.torres@correo.com','1991-02-27',2),
-(8,NULL,'US7890123','Michael','James','Anderson','Smith','+1 305 555 0142','michael.anderson@correo.com','1978-06-14',1),
-(9,NULL,'CA8901234','Emily','Rose','Johnson',NULL,'+1 416 555 0187','emily.johnson@correo.com','1989-10-30',2),
-(10,NULL,'CO9012345','Andrés','Felipe','Gómez','Restrepo','+57 300 123 4567','andres.gomez@correo.com','1984-03-03',1),
-(11,NULL,'ES0123456','Lucía','Carmen','García','Fernández','+34 612 345 678','lucia.garcia@correo.com','1993-12-12',2),
-(12,NULL,'DE1234567','Hans','Peter','Müller','Schmidt','+49 151 2345 6789','hans.mueller@correo.com','1970-05-05',1),
-(13,NULL,'BR2233445','Gabriel','Henrique','Silva','Oliveira','+55 11 91234 5678','gabriel.silva@correo.com','1986-04-17',1),
-(14,NULL,'FR9900112','Camille','Sophie','Dubois','Laurent','+33 6 12 34 56 78','camille.dubois@correo.com','1988-02-02',2),
-(15,NULL,'IT0011223','Marco','Antonio','Rossi','Bianchi','+39 333 123 4567','marco.rossi@correo.com','1983-10-10',1),
-(16,NULL,'GB1122334','Charlotte','Emma','Wilson','Taylor','+44 7700 900123','charlotte.wilson@correo.com','1991-06-26',2),
-(17,NULL,'JP3344556','Kenji',NULL,'Tanaka',NULL,'+81 90 1234 5678','kenji.tanaka@correo.com','1979-07-21',1),
-(18,NULL,'DO8899001','Rafael','Antonio','Peña','Jiménez','+1 809 555 0123','rafael.pena@correo.com','1976-05-09',1),
-(8,NULL,'US5566778','David','Michael','Brown',NULL,'+1 212 555 0199','david.brown@correo.com','1969-11-02',1),
-(4,NULL,'N34567890','Isabella',NULL,'Moreno','Castillo','+505 8812-3456','isabella.moreno@correo.com','1998-01-15',2);
+INSERT INTO Huespedes (ID_Pais, DNI,RTN, Pasaporte, Primer_Nombre, Segundo_Nombre, Primer_Apellido, Segundo_Apellido, Telefono, Correo, FechaNacimiento, Sexo) VALUES
+(1,'0801198512345', '08011985123450',NULL,'Juan','Carlos','Pérez','López','+504 9876-5432','juan.perez@correo.com','1985-03-12',1),
+(1,'0501199023456', '05011990234560',NULL,'María','José','Hernández','Flores','+504 9765-4321','maria.hernandez@correo.com','1990-07-25',2),
+(1,'0101198834567', NULL,NULL,'Carlos','Eduardo','Mejía','Castillo','+504 9654-3210','carlos.mejia@correo.com','1988-11-02',1),
+(1,'0301199245678', '03011992456780',NULL,'Ana','Lucía','Reyes','Ortega','+504 9543-2109','ana.reyes@correo.com','1992-05-18',2),
+(1,'0801198211223','05011999037152',NULL,'Jorge','Alberto','Cruz','Valle','+504 9433-1001','jorge.cruz@correo.com','1982-02-14',1),
+(1,'0501198744556','03012001051908',NULL,'Patricia','Elena','Sánchez','Rivas','+504 9433-1002','patricia.sanchez@correo.com','1987-06-03',2),
+(1,'0301199366778','03011993667780',NULL,'Marvin','Josué','Ávila','Cortés','+504 9433-1003','marvin.avila@correo.com','1993-10-22',1),
+(1,'0101199588990',NULL,NULL,'Gloria','Estela','Bustillo','Paz','+504 9433-1004','gloria.bustillo@correo.com','1995-01-19',2),
+(1,'0801198100112',NULL,NULL,'Héctor','Manuel','Rodríguez','Alvarado','+504 9433-1005','hector.rodriguez@correo.com','1981-08-08',1),
+(1,'0801199912340',NULL,NULL,'Daniela','Sofía','Matamoros','Rivera','+504 9433-1006','daniela.matamoros@correo.com','1999-04-11',2),
+(1,'1801197845671','08019011540267',NULL,'Roberto','Andrés','Zúniga','Lagos','+504 9433-1007','roberto.zuniga@correo.com','1978-09-30',1),
+(1,'0801199623459','08019004128931',NULL,'Karla','Michelle','Fiallos','Banegas','+504 9433-1008','karla.fiallos@correo.com','1996-12-05',2),
+(2,NULL,NULL,'G12345678','Luis','Fernando','Morales','Gómez','+502 5512-3456','luis.morales@correo.com','1980-01-30',1),
+(3,NULL,NULL,'S23456789','Rosa','Elena','Martínez','Cruz','+503 7012-3456','rosa.martinez@correo.com','1987-09-09',2),
+(5,NULL,NULL,'C45678901','Sofía','Alejandra','Vargas','Rojas','+506 8312-3456','sofia.vargas@correo.com','1995-04-04',2),
+(6,NULL,NULL,'P56789012','Ricardo','Andrés','Castro','Mendoza','+507 6612-3456','ricardo.castro@correo.com','1983-08-15',1),
+(7,NULL,NULL,'M67890123','Valentina','Guadalupe','Torres','Núñez','+52 55 1234 5678','valentina.torres@correo.com','1991-02-27',2),
+(8,NULL,NULL,'US7890123','Michael','James','Anderson','Smith','+1 305 555 0142','michael.anderson@correo.com','1978-06-14',1),
+(9,NULL,NULL,'CA8901234','Emily','Rose','Johnson',NULL,'+1 416 555 0187','emily.johnson@correo.com','1989-10-30',2),
+(10,NULL,NULL,'CO9012345','Andrés','Felipe','Gómez','Restrepo','+57 300 123 4567','andres.gomez@correo.com','1984-03-03',1),
+(11,NULL,NULL,'ES0123456','Lucía','Carmen','García','Fernández','+34 612 345 678','lucia.garcia@correo.com','1993-12-12',2),
+(12,NULL,NULL,'DE1234567','Hans','Peter','Müller','Schmidt','+49 151 2345 6789','hans.mueller@correo.com','1970-05-05',1),
+(13,NULL,NULL,'BR2233445','Gabriel','Henrique','Silva','Oliveira','+55 11 91234 5678','gabriel.silva@correo.com','1986-04-17',1),
+(14,NULL,NULL,'FR9900112','Camille','Sophie','Dubois','Laurent','+33 6 12 34 56 78','camille.dubois@correo.com','1988-02-02',2),
+(15,NULL,NULL,'IT0011223','Marco','Antonio','Rossi','Bianchi','+39 333 123 4567','marco.rossi@correo.com','1983-10-10',1),
+(16,NULL,NULL,'GB1122334','Charlotte','Emma','Wilson','Taylor','+44 7700 900123','charlotte.wilson@correo.com','1991-06-26',2),
+(17,NULL,NULL,'JP3344556','Kenji',NULL,'Tanaka',NULL,'+81 90 1234 5678','kenji.tanaka@correo.com','1979-07-21',1),
+(18,NULL,NULL,'DO8899001','Rafael','Antonio','Peña','Jiménez','+1 809 555 0123','rafael.pena@correo.com','1976-05-09',1),
+(8,NULL,NULL,'US5566778','David','Michael','Brown',NULL,'+1 212 555 0199','david.brown@correo.com','1969-11-02',1),
+(4,NULL,NULL,'N34567890','Isabella',NULL,'Moreno','Castillo','+505 8812-3456','isabella.moreno@correo.com','1998-01-15',2);
 
 -- Contraseñas guardadas con bcrypt (bcryptjs, costo 10), igual que en el backend.
 -- Contraseña de cada cliente: Cliente#2026-<ID_Huesped>  (ejemplo: juan.perez -> Cliente#2026-1)
@@ -714,3 +714,9 @@ INSERT INTO Detalles_Pago_Factura (ID_Pago_Factura, ID_Metodo_Pago, Monto_Pagado
 (20,3,9686.00,NULL,NULL,NULL,NULL,NULL,NULL,NULL,12,'AUT-905114','Pago con tarjeta de débito'),
 (21,2,28177.50,NULL,NULL,NULL,NULL,NULL,NULL,NULL,13,'AUT-905115','Pago con tarjeta de crédito'),
 (22,5,44840.00,NULL,NULL,'CCO-009-0022',NULL,NULL,NULL,'2026-11-25',NULL,NULL,'Cargo a empresa con convenio corporativo');
+
+
+INSERT INTO Temporadas_Alta (Nombre_Temporada, Fecha_Inicio, Fecha_Fin, Estado) VALUES
+('Semana Santa', '2026-03-29', '2026-04-05', 1),
+('Semana Morazánica', '2026-10-01', '2026-10-07', 1),
+('Navidad y Fin de Año', '2026-12-20', '2026-12-31', 1);

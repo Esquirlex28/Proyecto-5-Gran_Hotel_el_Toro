@@ -72,6 +72,7 @@ CREATE TABLE Huespedes (
 	ID_Huesped INT AUTO_INCREMENT PRIMARY KEY,
     ID_Pais INT NOT NULL,
     DNI VARCHAR(14) NULL UNIQUE,
+    RTN VARCHAR(15) NULL,
     Pasaporte VARCHAR(30) NULL UNIQUE,
     Primer_Nombre VARCHAR(100) NOT NULL,
     Segundo_Nombre VARCHAR(100),
@@ -368,4 +369,13 @@ CREATE TABLE Detalles_Pago_Factura (
     CONSTRAINT FK_DetallePago_Metodo FOREIGN KEY (ID_Metodo_Pago) REFERENCES Metodos_Pago(ID_Metodo_Pago),
     CONSTRAINT FK_DetallePago_Tarjeta FOREIGN KEY (ID_Tarjeta) REFERENCES Tarjetas_Pago(ID_Tarjeta),
     CONSTRAINT CK_Monto_Pagado_Valido CHECK (Monto_Pagado > 0)
+) ENGINE=InnoDB;
+
+CREATE TABLE Temporadas_Alta (
+	ID_Temporada_Alta INT AUTO_INCREMENT PRIMARY KEY,
+    Nombre_Temporada VARCHAR(100) NOT NULL,
+    Fecha_Inicio DATE NOT NULL,
+    Fecha_Fin DATE NOT NULL,
+    Estado INT NOT NULL DEFAULT 1,
+    CONSTRAINT CK_Temporada_Fechas CHECK (Fecha_Fin >= Fecha_Inicio)
 ) ENGINE=InnoDB;
