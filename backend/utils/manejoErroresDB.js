@@ -4,7 +4,6 @@ const errores = {
     ER_ROW_IS_REFERENCED_2: [409, 'No se puede eliminar: otros registros dependen de este registro'],
     ER_BAD_NULL_ERROR: [400, 'Falta un campo obligatorio'],
     ER_NO_DEFAULT_FOR_FIELD: [400, 'Falta un campo obligatorio'],
-    ER_DATA_TOO_LONG: [400, 'Un texto es demasiado largo'],
     ER_TRUNCATED_WRONG_VALUE_FOR_FIELD: [400, 'Un dato tiene formato inválido'],
     ER_TRUNCATED_WRONG_VALUE: [400, 'Un dato tiene formato inválido'],
     WARN_DATA_TRUNCATED: [400, 'Un valor no es válido'],
