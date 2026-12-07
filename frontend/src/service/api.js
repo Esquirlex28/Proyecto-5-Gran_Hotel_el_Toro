@@ -189,6 +189,14 @@ export const postCorrelativoSar = (peticion) => peticionPost('/correlativossar',
 export const putCorrelativoSar = (id, peticion) => peticionPut(`/correlativossar/${id}`, peticion)
 export const deleteCorrelativoSar = (id) => peticionDelete(`/correlativossar/${id}`)
 
+/* Temporadas altas */
+
+export const getTemporadasAlta = () => peticionGet('/temporadasalta')
+export const getTemporadaAlta = (id) => peticionGet(`/temporadasalta/${id}`)
+export const postTemporadaAlta = (peticion) => peticionPost('/temporadasalta', peticion)
+export const putTemporadaAlta = (id, peticion) => peticionPut(`/temporadasalta/${id}`, peticion)
+export const deleteTemporadaAlta = (id) => peticionDelete(`/temporadasalta/${id}`)
+
 /* Facturas */
 
 export const getFacturas = () => peticionGet('/facturas')
