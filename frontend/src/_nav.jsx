@@ -46,6 +46,12 @@ const _nav = [
   },
   {
     component: CNavItem,
+    name: 'Temporadas Altas',
+    to: '/panel/temporadas',
+    icon: <CIcon icon={cilCalendar} customClassName="nav-icon" />,
+  },
+  {
+    component: CNavItem,
     name: 'Pisos',
     to: '/panel/pisos',
     icon: <CIcon icon={cilBuilding} customClassName="nav-icon" />,
