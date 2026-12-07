@@ -17,12 +17,12 @@ import {
   getEstancias,
   getClientes,
   getHabitaciones,
+  patchEstadoHabitacion,
   postCheckIn,
   postAcompanante,
 } from '../../service/api'
 import { obtenerSesion } from '../../service/sesion'
-
-const formatearFecha = (fecha) => String(fecha).slice(0, 10).split('-').reverse().join('/')
+import { formatearFecha } from '../../utils/formatos'
 
 const CheckIn = () => {
   const [reservaciones, setReservaciones] = useState([])
@@ -38,6 +38,7 @@ const CheckIn = () => {
   const [habitacionConfirmada, setHabitacionConfirmada] = useState(false)
   const [acompanantes, setAcompanantes] = useState([])
   const [guardando, setGuardando] = useState(false)
+  const [liberando, setLiberando] = useState(false)
 
   // RESULTADO DEL CHECK-IN: null = sin mostrar, { ok, mensaje } = mostrar modal
   const [resultado, setResultado] = useState(null)
@@ -125,6 +126,27 @@ const CheckIn = () => {
     vista: hab.Tipo_Vista,
     estado: hab.Nombre_Estado,
     listaParaCheckIn: ['Disponible', 'Reservada'].includes(hab.Nombre_Estado),
+    // Hay un huesped hospedado si alguna estancia de esa habitacion sigue abierta (sin fecha de salida)
+    conHuesped: estancias.some((e) => e.ID_Habitacion === hab.ID_Habitacion && !e.Fecha_Salida),
+  }
+
+  // HABILITAR HABITACION: se pasa a Disponible para poder hacer el check-in de un solo
+
+  const liberarHabitacion = () => {
+    setLiberando(true)
+
+    patchEstadoHabitacion(hab.ID_Habitacion, { Nombre_Estado: 'Disponible' })
+      .then((res) => {
+        setResultado({
+          ok: Boolean(res.ok),
+          mensaje: res.ok
+            ? `La habitación ${hab.Numero_Habitacion} quedó Disponible. Ya puede hacer el check-in.`
+            : res.mensaje,
+        })
+        if (res.ok) cargarDatos()
+      })
+      .catch(() => setResultado({ ok: false, mensaje: 'No fue posible conectar con el servidor.' }))
+      .finally(() => setLiberando(false))
   }
 
   // CONFIRMAR CHECK-IN Y REGISTRAR ACOMPANANTES
@@ -243,6 +265,8 @@ const CheckIn = () => {
                     habitacion={habitacion}
                     confirmada={habitacionConfirmada}
                     onConfirm={setHabitacionConfirmada}
+                    liberando={liberando}
+                    onLiberar={liberarHabitacion}
                   />
 
                   <CompanionForm

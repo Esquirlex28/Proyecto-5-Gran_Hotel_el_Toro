@@ -70,6 +70,33 @@ export const quitarGrupo = () => {
 
 export const personasEnCarrito = () => obtenerCarrito().reduce((suma, h) => suma + h.huespedes, 0)
 
+// PRECIO POR NOCHE SEGUN TEMPORADA (mismo calculo que el backend al facturar)
+// Cada noche dentro de una temporada alta activa se cobra con la tarifa alta; se devuelve el promedio
+
+export const precioPorNoche = (tipo, llegada, salida, temporadas = []) => {
+  const noches = []
+  const fecha = new Date(`${llegada}T00:00:00Z`)
+
+  while (llegada && salida && fecha < new Date(`${salida}T00:00:00Z`)) {
+    noches.push(fecha.toISOString().slice(0, 10))
+    fecha.setUTCDate(fecha.getUTCDate() + 1)
+  }
+
+  if (noches.length === 0) return Number(tipo.Tarifa_Base)
+
+  const total = noches.reduce((suma, noche) => {
+    const enTemporada = temporadas.some(
+      (t) =>
+        Number(t.Estado) === 1 &&
+        noche >= String(t.Fecha_Inicio).slice(0, 10) &&
+        noche <= String(t.Fecha_Fin).slice(0, 10),
+    )
+    return suma + Number(enTemporada ? tipo.Tarifa_Temporada_Alta : tipo.Tarifa_Base)
+  }, 0)
+
+  return total / noches.length
+}
+
 // IMPUESTOS DEL ALOJAMIENTO (mismos porcentajes que usa el backend al facturar)
 
 export const ISV = 15

@@ -18,13 +18,9 @@ import {
 } from '../../components/hotel'
 
 import { getPagos, deletePago } from '../../service/api'
+import { formatearFecha, formatearMoneda } from '../../utils/formatos'
 
 const PAGOS_POR_PAGINA = 10
-
-const formatearFecha = (fecha) => (fecha ? String(fecha).split('T')[0] : '—')
-
-const formatearMoneda = (monto) =>
-  Number(monto || 0).toLocaleString('es-HN', { style: 'currency', currency: 'HNL' })
 
 const Pagos = () => {
   const navigate = useNavigate()

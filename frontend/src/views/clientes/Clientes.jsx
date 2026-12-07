@@ -27,6 +27,7 @@ import {
 } from '../../components/hotel'
 
 import { getClientes, deleteCliente } from '../../service/api'
+import { formatearFecha } from '../../utils/formatos'
 
 // Cantidad de clientes por pagina
 const CLIENTES_POR_PAGINA = 10
@@ -43,8 +44,6 @@ const nombreCompleto = (c) =>
 const documento = (c) => (c.DNI ? `DNI: ${c.DNI}` : `Pasaporte: ${c.Pasaporte}`)
 
 // FECHA: la base devuelve "1985-03-12T06:00:00.000Z", solo se muestra "1985-03-12"
-
-const formatearFecha = (fecha) => (fecha ? String(fecha).slice(0, 10) : '—')
 
 const Clientes = () => {
   const navigate = useNavigate()

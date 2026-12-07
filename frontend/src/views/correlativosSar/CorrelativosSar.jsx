@@ -18,8 +18,7 @@ import {
 } from '../../components/hotel'
 
 import { getCorrelativosSar, deleteCorrelativoSar } from '../../service/api'
-
-const formatearFecha = (fecha) => (fecha ? String(fecha).split('T')[0] : '—')
+import { formatearFecha } from '../../utils/formatos'
 
 const CorrelativosSar = () => {
   const navigate = useNavigate()

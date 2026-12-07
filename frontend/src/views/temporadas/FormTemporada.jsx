@@ -5,7 +5,7 @@ import { CRow, CCol } from '@coreui/react'
 import CIcon from '@coreui/icons-react'
 import { cilCalendar } from '@coreui/icons'
 
-import { postTemporadaAlta, getTemporadaAlta, putTemporadaAlta } from '../../service/api'
+import { postTemporada, getTemporada, putTemporada } from '../../service/api'
 
 import {
   HotelForm,
@@ -40,7 +40,7 @@ const FormTemporada = () => {
   useEffect(() => {
     if (!esEdicion) return
 
-    getTemporadaAlta(id)
+    getTemporada(id)
       .then((res) => {
         if (!res.ok) {
           setErrorCarga(res.mensaje)
@@ -82,8 +82,8 @@ const FormTemporada = () => {
     }
 
     const peticion = esEdicion
-      ? putTemporadaAlta(id, peticionTemporada)
-      : postTemporadaAlta(peticionTemporada)
+      ? putTemporada(id, peticionTemporada)
+      : postTemporada(peticionTemporada)
 
     setGuardando(true)
 
@@ -132,11 +132,11 @@ const FormTemporada = () => {
         <HotelLoader message="Cargando información de la temporada..." />
       ) : (
         <HotelForm
-          title={esEdicion ? 'Editar temporada alta' : 'Crear temporada alta'}
+          title={esEdicion ? 'Editar temporada' : 'Crear temporada'}
           subtitle={
             esEdicion
-              ? 'Modifique la información de la temporada.'
-              : 'Complete la información de la nueva temporada alta.'
+              ? 'Modifique las fechas de la temporada alta.'
+              : 'Complete las fechas de la nueva temporada alta.'
           }
           icon={<CIcon icon={cilCalendar} size="xl" />}
           onSubmit={handleSubmit}
@@ -149,7 +149,7 @@ const FormTemporada = () => {
           <CRow className="g-4">
             {/* NOMBRE DE LA TEMPORADA */}
 
-            <CCol xs={12}>
+            <CCol md={12}>
               <HotelInput
                 type="text"
                 name="Nombre_Temporada"
@@ -176,12 +176,12 @@ const FormTemporada = () => {
               />
             </CCol>
 
-            {/* FECHA DE FIN */}
+            {/* FECHA FINAL */}
 
             <CCol md={6}>
               <HotelDateInput
                 name="Fecha_Fin"
-                label="Fecha de fin"
+                label="Fecha final"
                 min={temporada.Fecha_Inicio || undefined}
                 required
                 disabled={bloqueado}
@@ -190,20 +190,20 @@ const FormTemporada = () => {
               />
             </CCol>
 
-            {/* ESTADO */}
-
-            <CCol md={4}>
-              <HotelSwitch
-                label="Estado"
-                name="Estado"
-                helpText="Solo las temporadas activas aplican la tarifa de temporada alta."
-                disabled={bloqueado}
-                checked={Number(temporada.Estado) === 1}
-                onChange={(e) =>
-                  setTemporada((prev) => ({ ...prev, Estado: e.target.checked ? 1 : 0 }))
-                }
-              />
-            </CCol>
+            {esEdicion && (
+              <CCol md={4}>
+                <HotelSwitch
+                  label="Estado"
+                  name="Estado"
+                  helpText="Solo las temporadas activas cambian la tarifa."
+                  disabled={bloqueado}
+                  checked={Number(temporada.Estado) === 1}
+                  onChange={(e) =>
+                    setTemporada((prev) => ({ ...prev, Estado: e.target.checked ? 1 : 0 }))
+                  }
+                />
+              </CCol>
+            )}
           </CRow>
         </HotelForm>
       )}

@@ -191,18 +191,17 @@ export const deleteCorrelativoSar = (id) => peticionDelete(`/correlativossar/${i
 
 /* Temporadas altas */
 
-export const getTemporadasAlta = () => peticionGet('/temporadasalta')
-export const getTemporadaAlta = (id) => peticionGet(`/temporadasalta/${id}`)
-export const postTemporadaAlta = (peticion) => peticionPost('/temporadasalta', peticion)
-export const putTemporadaAlta = (id, peticion) => peticionPut(`/temporadasalta/${id}`, peticion)
-export const deleteTemporadaAlta = (id) => peticionDelete(`/temporadasalta/${id}`)
+export const getTemporadas = () => peticionGet('/temporadasalta')
+export const getTemporada = (id) => peticionGet(`/temporadasalta/${id}`)
+export const postTemporada = (peticion) => peticionPost('/temporadasalta', peticion)
+export const putTemporada = (id, peticion) => peticionPut(`/temporadasalta/${id}`, peticion)
+export const deleteTemporada = (id) => peticionDelete(`/temporadasalta/${id}`)
 
-/* Facturas */
+/* Facturas (el descuento por edad lo calcula el backend) */
 
 export const getFacturas = () => peticionGet('/facturas')
 export const getFactura = (id) => peticionGet(`/facturas/${id}`)
-export const getEstadoCuenta = (idEstancia, descuento) =>
-  peticionGet(`/facturas/estado-cuenta/${idEstancia}?descuento=${descuento}`)
+export const getEstadoCuenta = (idEstancia) => peticionGet(`/facturas/estado-cuenta/${idEstancia}`)
 export const postFactura = (peticion) => peticionPost('/facturas', peticion)
 export const deleteFactura = (id) => peticionDelete(`/facturas/${id}`)
 

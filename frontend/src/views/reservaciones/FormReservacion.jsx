@@ -5,8 +5,13 @@ import { CRow, CCol } from '@coreui/react'
 import CIcon from '@coreui/icons-react'
 import { cilCalendar } from '@coreui/icons'
 
-import { getClientes, getHabitacionesLibres, postReservacion } from '../../service/api'
-import { calcularTotales, ISV, TURISMO } from '../../service/carrito'
+import {
+  getClientes,
+  getHabitacionesLibres,
+  getTemporadas,
+  postReservacion,
+} from '../../service/api'
+import { calcularTotales, precioPorNoche, ISV, TURISMO } from '../../service/carrito'
 
 import {
   HotelForm,
@@ -19,9 +24,7 @@ import {
 } from '../../components/hotel'
 import ReservationDateRange from '../../components/hotel/reservaciones/ReservationDateRange'
 import RoomAvailability from '../../components/hotel/reservaciones/RoomAvailability'
-
-const formatearPrecio = (precio) =>
-  new Intl.NumberFormat('es-HN', { style: 'currency', currency: 'HNL' }).format(Number(precio))
+import { formatearMoneda } from '../../utils/formatos'
 
 const hoy = new Date().toLocaleDateString('en-CA')
 
@@ -35,6 +38,7 @@ const FormReservacion = () => {
   const [errorCarga, setErrorCarga] = useState('')
 
   const [clientes, setClientes] = useState([])
+  const [temporadas, setTemporadas] = useState([])
   const [disponibles, setDisponibles] = useState([])
   const [buscando, setBuscando] = useState(false)
   const [mensajeDisponibles, setMensajeDisponibles] = useState('')
@@ -51,16 +55,17 @@ const FormReservacion = () => {
     Monto_Anticipo: 0,
   })
 
-  // OBTENER CLIENTES PARA EL SELECT
+  // OBTENER CLIENTES PARA EL SELECT Y TEMPORADAS ALTAS PARA EL PRECIO
 
   useEffect(() => {
-    getClientes()
-      .then((res) => {
+    Promise.all([getClientes(), getTemporadas()])
+      .then(([res, resTemporadas]) => {
         if (!res.ok) {
           setErrorCarga(res.mensaje)
           return
         }
         setClientes(res.datos)
+        if (resTemporadas.ok) setTemporadas(resTemporadas.datos)
       })
       .catch(() => setErrorCarga('No fue posible conectar con el servidor.'))
   }, [])
@@ -131,9 +136,11 @@ const FormReservacion = () => {
       ? Math.round((Date.parse(Salida) - Date.parse(Entrada)) / 86400000)
       : 0
 
+  const precio = (h) => precioPorNoche(h, Entrada, Salida, temporadas)
+
   const cotizacion =
     seleccionadas.length > 0
-      ? calcularTotales(seleccionadas.map((h) => ({ precioNoche: Number(h.Tarifa_Base), noches })))
+      ? calcularTotales(seleccionadas.map((h) => ({ precioNoche: precio(h), noches })))
       : null
 
   // GUARDAR RESERVACION
@@ -274,7 +281,7 @@ const FormReservacion = () => {
                   numero: h.Numero_Habitacion,
                   tipo: h.Nombre_Tipo,
                   capacidad: h.Capacidad_Maxima,
-                  precio: h.Tarifa_Base,
+                  precio: precio(h),
                 }))}
                 entrada={Entrada}
                 salida={Salida}
@@ -307,32 +314,32 @@ const FormReservacion = () => {
                     <div key={h.ID_Habitacion} className="d-flex justify-content-between">
                       <span>
                         Habitación {h.Numero_Habitacion} · {noches} noches ×{' '}
-                        {formatearPrecio(h.Tarifa_Base)}
+                        {formatearMoneda(precio(h))}
                       </span>
-                      <span>{formatearPrecio(Number(h.Tarifa_Base) * noches)}</span>
+                      <span>{formatearMoneda(precio(h) * noches)}</span>
                     </div>
                   ))}
 
                   <div className="d-flex justify-content-between mt-2">
                     <strong>Alojamiento</strong>
-                    <strong>{formatearPrecio(cotizacion.alojamiento)}</strong>
+                    <strong>{formatearMoneda(cotizacion.alojamiento)}</strong>
                   </div>
 
                   <div className="d-flex justify-content-between mt-2">
                     <span>ISV {ISV}%</span>
-                    <span>{formatearPrecio(cotizacion.isv)}</span>
+                    <span>{formatearMoneda(cotizacion.isv)}</span>
                   </div>
 
                   <div className="d-flex justify-content-between mt-2">
                     <span>Impuesto turístico {TURISMO}%</span>
-                    <span>{formatearPrecio(cotizacion.turismo)}</span>
+                    <span>{formatearMoneda(cotizacion.turismo)}</span>
                   </div>
 
                   <hr />
 
                   <div className="d-flex justify-content-between">
                     <strong>Total estimado</strong>
-                    <strong>{formatearPrecio(cotizacion.total)}</strong>
+                    <strong>{formatearMoneda(cotizacion.total)}</strong>
                   </div>
 
                   <small className="text-body-secondary">

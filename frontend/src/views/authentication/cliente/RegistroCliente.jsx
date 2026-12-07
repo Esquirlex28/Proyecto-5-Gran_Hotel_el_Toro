@@ -260,7 +260,7 @@ const RegistroCliente = () => {
               maxLength={13}
               pattern="[0-9]{13}"
               title="El DNI debe tener 13 dígitos"
-              disabled={bloqueado}
+              disabled={bloqueado || cliente.Pasaporte.trim() !== ''}
               value={cliente.DNI}
               onChange={handleChange}
             />
@@ -274,7 +274,7 @@ const RegistroCliente = () => {
               placeholder="US5566778"
               helpText="Para clientes extranjeros."
               maxLength={30}
-              disabled={bloqueado}
+              disabled={bloqueado || cliente.DNI.trim() !== ''}
               value={cliente.Pasaporte}
               onChange={handleChange}
             />

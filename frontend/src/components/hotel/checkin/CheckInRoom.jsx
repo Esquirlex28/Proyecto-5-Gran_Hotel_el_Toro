@@ -3,11 +3,14 @@ import HotelCard from '../HotelCard'
 import HotelBadge from '../HotelBadge'
 import HotelCheckbox from '../HotelCheckbox'
 import HotelAlert from '../HotelAlert'
+import HotelButton from '../HotelButton'
 
 const CheckInRoom = ({
   habitacion,
   confirmada = false,
   onConfirm,
+  liberando = false,
+  onLiberar,
 }) => {
   if (!habitacion) {
     return (
@@ -36,10 +39,32 @@ const CheckInRoom = ({
         Vista: {habitacion.vista || 'No indicada'}
       </p>
 
-      {!lista && (
+      {!lista && habitacion.conHuesped && (
         <HotelAlert color="warning">
-          La habitación todavía no está habilitada
-          para el ingreso.
+          La habitación tiene un huésped hospedado. Haga el
+          check-out antes de usarla.
+        </HotelAlert>
+      )}
+
+      {/* NO ESTA LISTA Y NO HAY NADIE HOSPEDADO: se habilita aqui mismo */}
+
+      {!lista && !habitacion.conHuesped && (
+        <HotelAlert color="warning">
+          <p>
+            La habitación está en estado {habitacion.estado}. Habilítela
+            para poder hacer el check-in.
+          </p>
+
+          <HotelButton
+            type="button"
+            size="sm"
+            color="warning"
+            loading={liberando}
+            disabled={liberando}
+            onClick={onLiberar}
+          >
+            Habilitar habitación
+          </HotelButton>
         </HotelAlert>
       )}
 

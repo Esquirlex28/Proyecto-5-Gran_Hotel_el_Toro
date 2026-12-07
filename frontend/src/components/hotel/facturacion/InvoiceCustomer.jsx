@@ -8,7 +8,6 @@ const InvoiceCustomer = ({
     ['Cliente', cliente.nombre],
     ['RTN', cliente.rtn],
     ['Identidad / Pasaporte', cliente.documento],
-    ['Correo', cliente.correo],
     ['Habitación', cliente.habitacion],
     ['Reservación', cliente.reservacion],
   ]

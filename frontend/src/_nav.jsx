@@ -20,6 +20,7 @@ import {
   cilRestaurant,
   cilSpeedometer,
   cilStar,
+  cilSun,
   cilTags,
 } from '@coreui/icons'
 import { CNavItem, CNavTitle } from '@coreui/react'
@@ -46,12 +47,6 @@ const _nav = [
   },
   {
     component: CNavItem,
-    name: 'Temporadas Altas',
-    to: '/panel/temporadas',
-    icon: <CIcon icon={cilCalendar} customClassName="nav-icon" />,
-  },
-  {
-    component: CNavItem,
     name: 'Pisos',
     to: '/panel/pisos',
     icon: <CIcon icon={cilBuilding} customClassName="nav-icon" />,
@@ -67,6 +62,12 @@ const _nav = [
     name: 'Comodidades',
     to: '/panel/comodidades',
     icon: <CIcon icon={cilStar} customClassName="nav-icon" />,
+  },
+  {
+    component: CNavItem,
+    name: 'Temporadas Altas',
+    to: '/panel/temporadas',
+    icon: <CIcon icon={cilSun} customClassName="nav-icon" />,
   },
   { component: CNavTitle, name: 'Rack Habitaciones y Reservas' },
   {
