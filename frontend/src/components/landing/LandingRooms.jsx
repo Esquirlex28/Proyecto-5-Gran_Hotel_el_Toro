@@ -16,23 +16,32 @@ import {
 import CIcon from '@coreui/icons-react'
 import { cilPeople, cilWindow, cilStar } from '@coreui/icons'
 
-import { getHabitaciones } from '../../service/api'
+import { getHabitaciones, getTemporadas } from '../../service/api'
+import { obtenerGrupo, precioPorNoche } from '../../service/carrito'
 import { obtenerImagenHabitacion } from '../../utils/imagenesHabitacion'
-
-const formatearPrecio = (precio) =>
-  new Intl.NumberFormat('es-HN', { style: 'currency', currency: 'HNL' }).format(Number(precio))
+import { formatearMoneda } from '../../utils/formatos'
 
 const LandingRooms = () => {
   const [habitaciones, setHabitaciones] = useState([])
+  const [temporadas, setTemporadas] = useState([])
 
   // Si el servidor falla la seccion queda vacia (no se muestra un error tecnico al cliente)
   useEffect(() => {
-    getHabitaciones()
-      .then((res) => {
+    Promise.all([getHabitaciones(), getTemporadas()])
+      .then(([res, resTemporadas]) => {
         if (res.ok) setHabitaciones(res.datos)
+        if (resTemporadas.ok) setTemporadas(resTemporadas.datos)
       })
       .catch(() => {})
   }, [])
+
+  // FECHAS PARA EL PRECIO: las que eligio el cliente o, si no hay, la noche de hoy
+  const grupo = obtenerGrupo()
+  const manana = new Date()
+  manana.setDate(manana.getDate() + 1)
+
+  const llegada = grupo?.llegada || new Date().toLocaleDateString('en-CA')
+  const salida = grupo?.salida || manana.toLocaleDateString('en-CA')
 
   // Una card por tipo de habitacion, armada con las habitaciones de v_catalogo_habitaciones
   const tipos = []
@@ -45,7 +54,7 @@ const LandingRooms = () => {
         id: h.ID_Tipo_Habitacion,
         nombre: h.Nombre_Tipo,
         capacidad: h.Capacidad_Maxima,
-        tarifa: h.Tarifa_Base,
+        tarifa: precioPorNoche(h, llegada, salida, temporadas),
         // Las comodidades son por tipo, asi que todas las habitaciones del tipo tienen las mismas
         comodidades: h.Comodidades ? h.Comodidades.split(', ') : [],
         vistas: [],
@@ -105,7 +114,7 @@ const LandingRooms = () => {
                   <h3 className="card-title">{t.nombre}</h3>
 
                   <p className="card-text">
-                    Desde <strong>{formatearPrecio(t.tarifa)}</strong> / noche
+                    Desde <strong>{formatearMoneda(t.tarifa)}</strong> / noche
                   </p>
 
                   <div className="landing-room-features">

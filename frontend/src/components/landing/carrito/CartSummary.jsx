@@ -2,12 +2,7 @@ import React from 'react'
 import { CButton } from '@coreui/react'
 import CIcon from '@coreui/icons-react'
 import { cilLockLocked, cilArrowRight } from '@coreui/icons'
-
-const moneda = (valor) =>
-  new Intl.NumberFormat('es-HN', {
-    style: 'currency',
-    currency: 'HNL',
-  }).format(valor)
+import { formatearMoneda } from '../../../utils/formatos'
 
 const CartSummary = ({
   titulo = 'Resumen de reservación',
@@ -83,7 +78,7 @@ const CartSummary = ({
           }`}
         >
           <span>{concepto.nombre}</span>
-          <span>{moneda(concepto.valor)}</span>
+          <span>{formatearMoneda(concepto.valor)}</span>
         </div>
       ))}
 
@@ -91,7 +86,7 @@ const CartSummary = ({
 
       <div className="cart-summary-total">
         <strong>Total</strong>
-        <strong>{moneda(total)}</strong>
+        <strong>{formatearMoneda(total)}</strong>
       </div>
 
       {showButton && (

@@ -27,9 +27,7 @@ import {
   deleteConsumo,
 } from '../../service/api'
 import { obtenerSesion } from '../../service/sesion'
-
-const formatearFechaHora = (fecha) =>
-  new Date(fecha).toLocaleString('es-HN', { dateStyle: 'short', timeStyle: 'short' })
+import { formatearFechaHora } from '../../utils/formatos'
 
 const Consumos = () => {
   const [estancias, setEstancias] = useState([])

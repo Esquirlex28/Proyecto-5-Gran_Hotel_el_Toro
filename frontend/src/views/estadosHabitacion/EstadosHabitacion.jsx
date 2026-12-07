@@ -18,6 +18,9 @@ import {
 
 import { getEstadosHabitacion, deleteEstadoHabitacion } from '../../service/api'
 
+// IDs de los estados que usa el sistema (los mismos que protege el backend)
+const ESTADOS_SISTEMA = [1, 2, 3, 4, 6]
+
 const EstadosHabitacion = () => {
   const navigate = useNavigate()
 
@@ -113,29 +116,33 @@ const EstadosHabitacion = () => {
       key: 'acciones',
       label: 'Acciones',
       className: 'text-center',
-      render: (e) => (
-        <div className="d-flex flex-wrap justify-content-center gap-2">
-          <HotelButton
-            color="primary"
-            size="sm"
-            variant="outline"
-            icon={cilPencil}
-            onClick={() => navigate(`/panel/estadoshabitacion/${e.ID_Estado_Habitacion}/editar`)}
-          >
-            Modificar
-          </HotelButton>
+      render: (e) =>
+        // Los estados del sistema no se pueden modificar ni eliminar (el backend los rechaza)
+        ESTADOS_SISTEMA.includes(Number(e.ID_Estado_Habitacion)) ? (
+          <span className="text-body-secondary">Estado del sistema</span>
+        ) : (
+          <div className="d-flex flex-wrap justify-content-center gap-2">
+            <HotelButton
+              color="primary"
+              size="sm"
+              variant="outline"
+              icon={cilPencil}
+              onClick={() => navigate(`/panel/estadoshabitacion/${e.ID_Estado_Habitacion}/editar`)}
+            >
+              Modificar
+            </HotelButton>
 
-          <HotelButton
-            color="danger"
-            size="sm"
-            variant="outline"
-            icon={cilTrash}
-            onClick={() => setEstadoEliminar(e)}
-          >
-            Eliminar
-          </HotelButton>
-        </div>
-      ),
+            <HotelButton
+              color="danger"
+              size="sm"
+              variant="outline"
+              icon={cilTrash}
+              onClick={() => setEstadoEliminar(e)}
+            >
+              Eliminar
+            </HotelButton>
+          </div>
+        ),
     },
   ]
 

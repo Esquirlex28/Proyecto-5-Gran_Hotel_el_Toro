@@ -4,7 +4,7 @@ import { HotelCard, HotelTable, HotelBadge, HotelLoader } from '../../../compone
 
 import { getFacturas } from '../../../service/api'
 
-import { formatearFecha, formatearMoneda } from './formatos'
+import { formatearFecha, formatearMoneda } from '../../../utils/formatos'
 
 // COLUMNAS DE LA TABLA
 

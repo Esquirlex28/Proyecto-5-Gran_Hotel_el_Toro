@@ -12,7 +12,8 @@ import {
   BookingReview,
   CancellationPolicy,
 } from '../../components/landing/checkout'
-import { HotelResultModal } from '../../components/hotel'
+import { HotelResultModal, HotelButton } from '../../components/hotel'
+import ModalAgregarTarjeta from './cuenta/ModalAgregarTarjeta'
 
 import {
   getCliente,
@@ -44,6 +45,18 @@ const politicas = [
   },
 ]
 
+// DESCUENTO DE LEY DE LA TERCERA EDAD: sobre el alojamiento
+const EDAD_TERCERA_EDAD = 60
+const PORCENTAJE_TERCERA_EDAD = 25
+
+const calcularEdad = (fechaNacimiento) => {
+  const [anio, mes, dia] = String(fechaNacimiento).slice(0, 10).split('-').map(Number)
+  const hoy = new Date()
+  const yaCumplio = hoy.getMonth() + 1 > mes || (hoy.getMonth() + 1 === mes && hoy.getDate() >= dia)
+
+  return hoy.getFullYear() - anio - (yaCumplio ? 0 : 1)
+}
+
 const Pago = () => {
   const navigate = useNavigate()
   const sesion = obtenerSesionCliente()
@@ -60,6 +73,23 @@ const Pago = () => {
   const [pago, setPago] = useState({ modalidad: 'completo' })
   const [acepta, setAcepta] = useState(false)
   const [resultado, setResultado] = useState(null)
+  const [modalTarjeta, setModalTarjeta] = useState(false)
+  const [claveModal, setClaveModal] = useState(0)
+
+  // OBTENER LAS TARJETAS DEL CLIENTE: si se acaba de agregar una, queda seleccionada
+
+  const cargarTarjetas = (seleccionarNueva = false) => {
+    getTarjetasHuesped(sesion.id_huesped).then((res) => {
+      if (!res.ok) return
+
+      setTarjetas(res.datos)
+
+      if (seleccionarNueva && res.datos.length > 0) {
+        const nueva = Math.max(...res.datos.map((t) => t.ID_Tarjeta))
+        setTarjeta(String(nueva))
+      }
+    })
+  }
 
   // OBTENER LOS DATOS Y TARJETAS DEL CLIENTE
 
@@ -74,9 +104,7 @@ const Pago = () => {
       if (res.ok) setPaises(res.datos)
     })
 
-    getTarjetasHuesped(sesion.id_huesped).then((res) => {
-      if (res.ok) setTarjetas(res.datos)
-    })
+    cargarTarjetas()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -97,8 +125,33 @@ const Pago = () => {
     descripcion: t.Tipo_Tarjeta === 'CREDITO' ? 'Crédito' : 'Débito',
   }))
 
-  const { total } = calcularTotales(habitaciones, servicios)
+  const { total: totalSinDescuento, alojamiento } = calcularTotales(habitaciones, servicios)
+
+  // EL DESCUENTO DE LEY SE CALCULA CON LA FECHA DE NACIMIENTO DEL CLIENTE
+  const edad = cliente.FechaNacimiento ? calcularEdad(cliente.FechaNacimiento) : null
+  const aplicaDescuento = edad === null ? null : edad >= EDAD_TERCERA_EDAD
+  const descuento = aplicaDescuento ? Math.round(alojamiento * PORCENTAJE_TERCERA_EDAD) / 100 : 0
+  const total = Math.round((totalSinDescuento - descuento) * 100) / 100
+  const detalleDescuento = aplicaDescuento
+    ? `${PORCENTAJE_TERCERA_EDAD}% sobre el alojamiento (${edad} años).`
+    : `Aplica a mayores de ${EDAD_TERCERA_EDAD} años.`
   const { llegada, salida } = habitaciones[0]
+
+  // AGREGAR TARJETA DESDE EL PAGO
+
+  const abrirAgregarTarjeta = () => {
+    setClaveModal((clave) => clave + 1)
+    setModalTarjeta(true)
+  }
+
+  const tarjetaTerminada = (res) => {
+    setResultado(res)
+
+    if (res.ok) {
+      setModalTarjeta(false)
+      cargarTarjetas(true)
+    }
+  }
 
   const cambiarFacturacion = (e) => {
     const { name, value, type, checked } = e.target
@@ -116,6 +169,7 @@ const Pago = () => {
         Fecha_Entrada_Esperada: llegada,
         Fecha_Salida_Esperada: salida,
         Monto_Anticipo: Number(pago.importePagar ?? total),
+        RTN: facturacion.requiereFactura ? (facturacion.rtn ?? '').trim() : '',
         habitaciones: habitaciones.map((h) => ({ ID_Habitacion: h.idHabitacion })),
       })
 
@@ -143,6 +197,7 @@ const Pago = () => {
       vaciarCarrito()
       setResultado({
         ok: true,
+        irA: '/mi-cuenta',
         mensaje: `Reservación confirmada: ${res.datos.Codigo_Reservacion}.`,
       })
     } catch {
@@ -152,16 +207,14 @@ const Pago = () => {
     }
   }
 
-  // CERRAR EL MODAL: si se confirmo la reservacion se va a Mi cuenta
+  // CERRAR EL MODAL: si el resultado indica a donde ir (irA), se navega ahi
 
   const cerrarModal = () => {
-    const exito = resultado?.ok
+    const destino = resultado?.irA
 
     setResultado(null)
 
-    if (exito) {
-      navigate('/mi-cuenta')
-    }
+    if (destino) navigate(destino)
   }
 
   return (
@@ -172,6 +225,14 @@ const Pago = () => {
         <section className="landing-section">
           <CContainer>
             <HotelResultModal resultado={resultado} onClose={cerrarModal} />
+
+            <ModalAgregarTarjeta
+              key={claveModal}
+              visible={modalTarjeta}
+              idHuesped={sesion.id_huesped}
+              onClose={() => setModalTarjeta(false)}
+              onTerminado={tarjetaTerminada}
+            />
 
             <div className="landing-section-heading">
               <span className="landing-section-label">Pago</span>
@@ -197,7 +258,23 @@ const Pago = () => {
                     {/* PASO 2: TARJETA */}
 
                     {paso === 2 && (
-                      <PaymentMethods metodos={metodos} selected={tarjeta} onChange={setTarjeta} />
+                      <>
+                        <PaymentMethods
+                          metodos={metodos}
+                          selected={tarjeta}
+                          onChange={setTarjeta}
+                        />
+
+                        <HotelButton
+                          type="button"
+                          color="primary"
+                          variant="outline"
+                          className="mt-3"
+                          onClick={abrirAgregarTarjeta}
+                        >
+                          Agregar tarjeta
+                        </HotelButton>
+                      </>
                     )}
 
                     {/* PASO 3: REVISAR Y CONFIRMAR */}
@@ -261,7 +338,10 @@ const Pago = () => {
 
               <CCol lg={4}>
                 <PaymentSummary
-                  total={total}
+                  total={totalSinDescuento}
+                  descuento={descuento}
+                  aplicaDescuento={aplicaDescuento}
+                  detalleDescuento={detalleDescuento}
                   permitirAnticipo
                   porcentajeAnticipo={30}
                   modalidad={pago.modalidad}

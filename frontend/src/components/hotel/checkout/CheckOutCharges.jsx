@@ -1,12 +1,7 @@
 import React from 'react'
 import HotelCard from '../HotelCard'
 import HotelTable from '../HotelTable'
-
-const moneda = (valor) =>
-  Number(valor || 0).toLocaleString('es-HN', {
-    style: 'currency',
-    currency: 'HNL',
-  })
+import { formatearMoneda } from '../../../utils/formatos'
 
 const CheckOutCharges = ({ cargos = [] }) => {
   const columns = [
@@ -21,12 +16,12 @@ const CheckOutCharges = ({ cargos = [] }) => {
     {
       key: 'precioUnitario',
       label: 'Precio unitario',
-      render: (item) => moneda(item.precioUnitario),
+      render: (item) => formatearMoneda(item.precioUnitario),
     },
     {
       key: 'total',
       label: 'Total',
-      render: (item) => moneda(item.total),
+      render: (item) => formatearMoneda(item.total),
     },
   ]
 
@@ -46,7 +41,7 @@ const CheckOutCharges = ({ cargos = [] }) => {
 
       <div className="d-flex justify-content-between mt-3 border-top pt-3">
         <strong>Total de cargos</strong>
-        <strong>{moneda(total)}</strong>
+        <strong>{formatearMoneda(total)}</strong>
       </div>
     </HotelCard>
   )

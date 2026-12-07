@@ -10,12 +10,7 @@ import {
 } from '@coreui/icons'
 
 import { QuantitySelector } from '../servicios'
-
-const moneda = (valor) =>
-  new Intl.NumberFormat('es-HN', {
-    style: 'currency',
-    currency: 'HNL',
-  }).format(valor)
+import { formatearMoneda } from '../../../utils/formatos'
 
 const CartRoomItem = ({
   habitacion = {},
@@ -78,7 +73,7 @@ const CartRoomItem = ({
         </div>
 
         <div className="cart-room-price">
-          {moneda(precioNoche)} por noche
+          {formatearMoneda(precioNoche)} por noche
         </div>
 
       </div>
@@ -98,7 +93,7 @@ const CartRoomItem = ({
         )}
 
         <strong className="cart-item-subtotal">
-          {moneda(subtotal)}
+          {formatearMoneda(subtotal)}
         </strong>
 
         <CButton

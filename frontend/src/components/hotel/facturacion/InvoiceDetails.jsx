@@ -1,11 +1,6 @@
 import React from 'react'
 import HotelTable from '../HotelTable'
-
-const moneda = (valor) =>
-  Number(valor || 0).toLocaleString('es-HN', {
-    style: 'currency',
-    currency: 'HNL',
-  })
+import { formatearMoneda } from '../../../utils/formatos'
 
 const InvoiceDetails = ({ detalles = [] }) => {
   const columnasImpuesto = detalles.some((item) => item.impuesto !== undefined)
@@ -13,19 +8,19 @@ const InvoiceDetails = ({ detalles = [] }) => {
         {
           key: 'impuesto',
           label: 'Impuesto',
-          render: (item) => `${moneda(item.impuesto)} (${Number(item.porcentaje)}%)`,
+          render: (item) => `${formatearMoneda(item.impuesto)} (${Number(item.porcentaje)}%)`,
         },
       ]
     : [
         {
           key: 'isv',
           label: 'ISV',
-          render: (item) => moneda(item.isv),
+          render: (item) => formatearMoneda(item.isv),
         },
         {
           key: 'turismo',
           label: 'Turismo',
-          render: (item) => moneda(item.turismo),
+          render: (item) => formatearMoneda(item.turismo),
         },
       ]
 
@@ -41,18 +36,18 @@ const InvoiceDetails = ({ detalles = [] }) => {
     {
       key: 'precioUnitario',
       label: 'Precio unitario',
-      render: (item) => moneda(item.precioUnitario),
+      render: (item) => formatearMoneda(item.precioUnitario),
     },
     {
       key: 'descuentos',
       label: 'Descuento',
-      render: (item) => moneda(item.descuentos),
+      render: (item) => formatearMoneda(item.descuentos),
     },
     ...columnasImpuesto,
     {
       key: 'total',
       label: 'Total',
-      render: (item) => moneda(item.total),
+      render: (item) => formatearMoneda(item.total),
     },
   ]
 

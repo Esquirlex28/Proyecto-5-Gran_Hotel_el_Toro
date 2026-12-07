@@ -1,12 +1,7 @@
 import React from 'react'
 import HotelCard from '../HotelCard'
 import HotelBadge from '../HotelBadge'
-
-const moneda = (valor) =>
-  Number(valor || 0).toLocaleString('es-HN', {
-    style: 'currency',
-    currency: 'HNL',
-  })
+import { formatearMoneda } from '../../../utils/formatos'
 
 const PaymentBalance = ({
   total = 0,
@@ -34,12 +29,12 @@ const PaymentBalance = ({
     <HotelCard title="Balance del pago">
       <div className="d-flex justify-content-between mb-2">
         <span>Total de factura</span>
-        <strong>{moneda(total)}</strong>
+        <strong>{formatearMoneda(total)}</strong>
       </div>
 
       <div className="d-flex justify-content-between mb-2">
         <span>Total pagado</span>
-        <strong>{moneda(pagado)}</strong>
+        <strong>{formatearMoneda(pagado)}</strong>
       </div>
 
       <hr />
@@ -49,19 +44,19 @@ const PaymentBalance = ({
           {saldo < 0 ? 'Saldo a favor' : 'Saldo pendiente'}
         </strong>
 
-        <h5>{moneda(Math.abs(saldo))}</h5>
+        <h5>{formatearMoneda(Math.abs(saldo))}</h5>
       </div>
 
       {efectivo && (
         <>
           <div className="d-flex justify-content-between">
             <span>Efectivo recibido</span>
-            <strong>{moneda(montoRecibido)}</strong>
+            <strong>{formatearMoneda(montoRecibido)}</strong>
           </div>
 
           <div className="d-flex justify-content-between">
             <span>Cambio a devolver</span>
-            <strong>{moneda(cambio)}</strong>
+            <strong>{formatearMoneda(cambio)}</strong>
           </div>
         </>
       )}

@@ -7,12 +7,7 @@ import {
   cilCreditCard,
   cilCheckCircle,
 } from '@coreui/icons'
-
-const moneda = (valor) =>
-  new Intl.NumberFormat('es-HN', {
-    style: 'currency',
-    currency: 'HNL',
-  }).format(valor)
+import { formatearMoneda } from '../../../utils/formatos'
 
 const BookingReview = ({
   habitaciones = [],
@@ -164,17 +159,17 @@ const BookingReview = ({
 
         <div className="booking-review-row">
           <span>Total de la estancia</span>
-          <strong>{moneda(total)}</strong>
+          <strong>{formatearMoneda(total)}</strong>
         </div>
 
         <div className="booking-review-row">
           <span>Saldo pendiente</span>
-          <strong>{moneda(saldoPendiente)}</strong>
+          <strong>{formatearMoneda(saldoPendiente)}</strong>
         </div>
 
         <div className="booking-review-pay-now">
           <span>Pago ahora</span>
-          <strong>{moneda(importePagar)}</strong>
+          <strong>{formatearMoneda(importePagar)}</strong>
         </div>
 
       </div>

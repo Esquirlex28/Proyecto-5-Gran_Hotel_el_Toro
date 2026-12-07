@@ -1,10 +1,5 @@
 import React from 'react'
-
-const moneda = (valor) =>
-  Number(valor || 0).toLocaleString('es-HN', {
-    style: 'currency',
-    currency: 'HNL',
-  })
+import { formatearMoneda } from '../../../utils/formatos'
 
 const InvoiceTotals = ({
   subtotal = 0,
@@ -40,7 +35,7 @@ const InvoiceTotals = ({
           className="d-flex justify-content-between mb-2"
         >
           <span>{label}</span>
-          <strong>{moneda(valor)}</strong>
+          <strong>{formatearMoneda(valor)}</strong>
         </div>
       ))}
 
@@ -48,7 +43,7 @@ const InvoiceTotals = ({
 
       <div className="d-flex justify-content-between align-items-center">
         <h5 className="mb-0">Total a pagar</h5>
-        <h5 className="mb-0">{moneda(total)}</h5>
+        <h5 className="mb-0">{formatearMoneda(total)}</h5>
       </div>
     </div>
   )

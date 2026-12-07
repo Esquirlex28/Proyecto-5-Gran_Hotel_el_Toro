@@ -2,12 +2,7 @@ import React from 'react'
 import HotelCard from '../HotelCard'
 import HotelButton from '../HotelButton'
 import HotelBadge from '../HotelBadge'
-
-const moneda = (valor) =>
-  Number(valor || 0).toLocaleString('es-HN', {
-    style: 'currency',
-    currency: 'HNL',
-  })
+import { formatearMoneda } from '../../../utils/formatos'
 
 const PaymentReceipt = ({
   comprobante,
@@ -48,7 +43,7 @@ const PaymentReceipt = ({
           className="d-flex justify-content-between mb-2"
         >
           <span>{item.metodo}</span>
-          <strong>{moneda(item.monto)}</strong>
+          <strong>{formatearMoneda(item.monto)}</strong>
         </div>
       ))}
 
@@ -56,7 +51,7 @@ const PaymentReceipt = ({
 
       <div className="d-flex justify-content-between">
         <strong>Total pagado</strong>
-        <h5>{moneda(total)}</h5>
+        <h5>{formatearMoneda(total)}</h5>
       </div>
 
       <p className="text-center mt-4">

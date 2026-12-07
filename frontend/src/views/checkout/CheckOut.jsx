@@ -27,8 +27,7 @@ import {
   getEstadoCuenta,
   postFactura,
 } from '../../service/api'
-
-const formatearFecha = (fecha) => String(fecha).slice(0, 10).split('-').reverse().join('/')
+import { formatearFecha } from '../../utils/formatos'
 
 const CheckOut = () => {
   const navigate = useNavigate()
@@ -40,7 +39,6 @@ const CheckOut = () => {
 
   // ESTANCIA ELEGIDA Y SU ESTADO DE CUENTA
   const [seleccion, setSeleccion] = useState(null)
-  const [descuento, setDescuento] = useState(0)
   const [liquidacion, setLiquidacion] = useState(null)
   const [cargandoCuenta, setCargandoCuenta] = useState(false)
 
@@ -70,15 +68,12 @@ const CheckOut = () => {
       .finally(() => setCargando(false))
   }, [])
 
-  // ESTADO DE CUENTA CON EL DESCUENTO DE FIDELIDAD
+  // ESTADO DE CUENTA (EL DESCUENTO POR EDAD LO CALCULA EL BACKEND)
 
-  const cargarCuenta = (idEstancia, valorDescuento) => {
-    const porcentaje = Number(valorDescuento)
-    if (!(porcentaje >= 0 && porcentaje <= 100)) return
-
+  const cargarCuenta = (idEstancia) => {
     setCargandoCuenta(true)
 
-    getEstadoCuenta(idEstancia, porcentaje)
+    getEstadoCuenta(idEstancia)
       .then((res) => {
         if (!res.ok) {
           setResultado({ ok: false, mensaje: res.mensaje })
@@ -90,19 +85,15 @@ const CheckOut = () => {
       .finally(() => setCargandoCuenta(false))
   }
 
+  // ELEGIR ESTANCIA: el RTN se toma del huésped
+
   const elegirEstancia = (item) => {
     setSeleccion(item.fila)
     setLiquidacion(null)
-    setDescuento(0)
-    setRtn('')
+    setRtn(item.fila.RTN ?? '')
     setLlaveDevuelta(false)
     setConsumosRevisados(false)
-    cargarCuenta(item.fila.ID_Estancia, 0)
-  }
-
-  const cambiarDescuento = (e) => {
-    setDescuento(e.target.value)
-    cargarCuenta(seleccion.ID_Estancia, e.target.value)
+    cargarCuenta(item.fila.ID_Estancia)
   }
 
   // EMITIR FACTURA SAR
@@ -113,7 +104,6 @@ const CheckOut = () => {
     postFactura({
       ID_Estancia: seleccion.ID_Estancia,
       RTN: rtn.trim(),
-      Porcentaje_Descuento: Number(descuento),
     })
       .then((res) => {
         setResultado({
@@ -163,6 +153,7 @@ const CheckOut = () => {
   const resumen = liquidacion?.resumen
   const turismo = lineas.find((l) => l.Tipo_Concepto === 'TURISMO')?.Monto_Impuesto ?? 0
   const noches = lineas.find((l) => l.Tipo_Concepto === 'ALOJAMIENTO')?.Cantidad
+  const descuentoEdad = liquidacion?.descuento_edad
 
   return (
     <>
@@ -170,7 +161,7 @@ const CheckOut = () => {
 
       <HotelPageHeader
         title="Check-out y liquidación de cuenta"
-        description="Consolide noches y consumos, aplique el descuento de fidelidad y emita la factura SAR."
+        description="Consolide noches y consumos y emita la factura SAR."
         icon={cilAccountLogout}
       />
 
@@ -217,25 +208,20 @@ const CheckOut = () => {
                     }}
                   />
 
-                  {/* DESCUENTO DE FIDELIDAD */}
-
-                  <HotelCard title="Descuento de fidelidad">
-                    <HotelInput
-                      type="number"
-                      label="Descuento sobre el alojamiento (%)"
-                      min={0}
-                      max={100}
-                      step={1}
-                      value={descuento}
-                      onChange={cambiarDescuento}
-                    />
-                  </HotelCard>
-
                   {cargandoCuenta && !liquidacion ? (
                     <HotelLoader message="Calculando estado de cuenta..." />
                   ) : (
                     resumen && (
                       <>
+                        {/* DESCUENTO POR EDAD CALCULADO POR EL BACKEND */}
+
+                        {descuentoEdad?.porcentaje_aplicado > 0 && (
+                          <HotelAlert color="success">
+                            Descuento de {descuentoEdad.categoria} (
+                            {descuentoEdad.porcentaje_aplicado}%) aplicado al alojamiento.
+                          </HotelAlert>
+                        )}
+
                         <CheckOutCharges
                           cargos={lineas.map((l, index) => ({
                             id: index,

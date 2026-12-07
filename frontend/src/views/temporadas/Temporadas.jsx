@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
-import CIcon from '@coreui/icons-react'
 import { cilPlus, cilCalendar, cilPencil, cilTrash } from '@coreui/icons'
 
 import {
@@ -15,12 +14,10 @@ import {
   HotelAlert,
   HotelLoader,
 } from '../../components/hotel'
-
 import { HotelSeasonStatus } from '../../components/hotel/temporadas'
 
-import { getTemporadasAlta, deleteTemporadaAlta } from '../../service/api'
-
-const formatearFecha = (fecha) => (fecha ? String(fecha).split('T')[0] : '')
+import { getTemporadas, deleteTemporada } from '../../service/api'
+import { formatearFecha } from '../../utils/formatos'
 
 const Temporadas = () => {
   const navigate = useNavigate()
@@ -38,7 +35,7 @@ const Temporadas = () => {
   // OBTENER TEMPORADAS ALTAS DESDE EL BACKEND
 
   const cargarTemporadas = () => {
-    getTemporadasAlta()
+    getTemporadas()
       .then((res) => {
         if (!res.ok) {
           setError(res.mensaje)
@@ -54,12 +51,12 @@ const Temporadas = () => {
     cargarTemporadas()
   }, [])
 
-  // ELIMINAR TEMPORADA ALTA
+  // ELIMINAR TEMPORADA
 
   const eliminarTemporada = () => {
     setEliminando(true)
 
-    deleteTemporadaAlta(temporadaEliminar.ID_Temporada_Alta)
+    deleteTemporada(temporadaEliminar.ID_Temporada_Alta)
       .then((res) => {
         setResultado({
           ok: Boolean(res.ok),
@@ -80,9 +77,7 @@ const Temporadas = () => {
   // BUSCADOR DE TEMPORADAS
 
   const temporadasFiltradas = temporadas.filter((t) =>
-    [t.Nombre_Temporada, formatearFecha(t.Fecha_Inicio), formatearFecha(t.Fecha_Fin)]
-      .map((valor) => String(valor ?? ''))
-      .join(' ')
+    String(t.Nombre_Temporada ?? '')
       .toLowerCase()
       .includes(busqueda.trim().toLowerCase()),
   )
@@ -97,30 +92,24 @@ const Temporadas = () => {
     {
       key: 'Nombre_Temporada',
       label: 'Temporada',
+      render: (t) => <strong>{t.Nombre_Temporada}</strong>,
+    },
+    {
+      key: 'Fechas',
+      label: 'Vigencia',
       render: (t) => (
-        <>
-          <CIcon icon={cilCalendar} className="me-2 text-body-secondary" />
-          <strong>{t.Nombre_Temporada}</strong>
-        </>
+        <span className="text-body-secondary">
+          {formatearFecha(t.Fecha_Inicio)} al {formatearFecha(t.Fecha_Fin)}
+        </span>
       ),
-    },
-    {
-      key: 'Fecha_Inicio',
-      label: 'Fecha de inicio',
-      render: (t) => formatearFecha(t.Fecha_Inicio),
-    },
-    {
-      key: 'Fecha_Fin',
-      label: 'Fecha de fin',
-      render: (t) => formatearFecha(t.Fecha_Fin),
     },
     {
       key: 'Estado',
       label: 'Estado',
       render: (t) => (
         <HotelSeasonStatus
-          fechaInicio={formatearFecha(t.Fecha_Inicio)}
-          fechaFin={formatearFecha(t.Fecha_Fin)}
+          fechaInicio={String(t.Fecha_Inicio).slice(0, 10)}
+          fechaFin={String(t.Fecha_Fin).slice(0, 10)}
           activo={Number(t.Estado) === 1}
         />
       ),
@@ -161,7 +150,7 @@ const Temporadas = () => {
 
       <HotelPageHeader
         title="CRUD de las temporadas altas"
-        description="Aquí encontrarás los periodos en que se cobra la tarifa de temporada alta."
+        description="Aquí encontrarás las fechas en las que se cobra la tarifa de temporada alta."
         icon={cilCalendar}
         actions={
           <HotelButton
@@ -187,13 +176,13 @@ const Temporadas = () => {
 
       <HotelCard
         title="Temporadas altas"
-        subtitle="Listado de las temporadas altas del hotel"
+        subtitle="Las noches dentro de una temporada activa se cobran con la tarifa de temporada alta"
         className="mb-4"
       >
         <div className="mb-4">
           <HotelSearch
             value={busqueda}
-            placeholder="Buscar temporada..."
+            placeholder="Buscar por nombre de temporada..."
             disabled={cargando || Boolean(error)}
             onChange={(e) => setBusqueda(e.target.value)}
             onClear={() => setBusqueda('')}
@@ -240,9 +229,7 @@ const Temporadas = () => {
         color="danger"
         icon={cilTrash}
         confirmIcon={cilTrash}
-      >
-        Esta acción no se puede deshacer.
-      </HotelConfirm>
+      />
 
       {/* RESULTADO DEL DELETE */}
 

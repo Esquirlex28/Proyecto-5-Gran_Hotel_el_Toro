@@ -67,6 +67,7 @@ const crearReservacion = async (req, res) => {
       Fecha_Salida_Esperada: salida,
       habitaciones,
       Monto_Anticipo = 0,
+      RTN,
     } = req.body || {};
 
     if (
@@ -175,6 +176,14 @@ const crearReservacion = async (req, res) => {
         `INSERT INTO Detalle_Reservacion (ID_Habitacion, ID_Reservacion, Descripcion)
          VALUES (?, ?, ?)`,
         [h.ID_Habitacion, idReservacion, h.Descripcion?.trim() || null],
+      );
+    }
+
+    // Si el cliente indicó RTN para su factura, se guarda en el huésped
+    if (RTN && RTN.trim() !== "") {
+      await conexion.query(
+        "UPDATE Huespedes SET RTN = ? WHERE ID_Huesped = ?",
+        [RTN.trim(), ID_Huesped],
       );
     }
 

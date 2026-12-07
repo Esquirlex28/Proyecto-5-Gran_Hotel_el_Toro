@@ -9,8 +9,6 @@ import { HotelForm, HotelInput, HotelSelect, HotelResultModal } from '../../../c
 import { putCliente } from '../../../service/api'
 import { guardarSesionCliente } from '../../../service/sesion'
 
-import { formatearFecha } from './formatos'
-
 const datosFormulario = (c) => ({
   Primer_Nombre: c.Primer_Nombre ?? '',
   Segundo_Nombre: c.Segundo_Nombre ?? '',
@@ -20,7 +18,7 @@ const datosFormulario = (c) => ({
   Pasaporte: c.Pasaporte ?? '',
   Correo: c.Correo ?? '',
   Telefono: c.Telefono ?? '',
-  FechaNacimiento: formatearFecha(c.FechaNacimiento),
+  FechaNacimiento: String(c.FechaNacimiento ?? '').slice(0, 10),
   ID_Pais: c.ID_Pais ?? '',
   Sexo: c.Sexo ?? 1,
 })
@@ -210,7 +208,7 @@ const EditarDatosCliente = ({ cliente, paises = [], sesion, onCancel, onGuardado
               maxLength={13}
               pattern="[0-9]{13}"
               title="El DNI debe tener 13 dígitos"
-              disabled={guardando}
+              disabled={guardando || formulario.Pasaporte.trim() !== ''}
               value={formulario.DNI}
               onChange={handleChange}
             />
@@ -223,7 +221,7 @@ const EditarDatosCliente = ({ cliente, paises = [], sesion, onCancel, onGuardado
               label="Pasaporte"
               helpText="Para clientes extranjeros."
               maxLength={30}
-              disabled={guardando}
+              disabled={guardando || formulario.DNI.trim() !== ''}
               value={formulario.Pasaporte}
               onChange={handleChange}
             />

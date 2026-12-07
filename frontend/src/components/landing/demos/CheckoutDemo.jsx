@@ -122,8 +122,6 @@ const CheckoutDemo = () => {
     requiereFactura: false,
     razonSocial: '',
     rtn: '',
-    correoFactura: '',
-    direccion: '',
   })
 
   const [metodoPago, setMetodoPago] = useState(1)
